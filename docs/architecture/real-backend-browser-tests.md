@@ -41,9 +41,9 @@ process. Everything lives under `backend/tests/E2E/RealBackend/` and is applied 
   `preparer`, `viewer`, `releaser_without_jobs`, `officer_without_job_view`, `evidence_recorder`, `foreign_officer` (another company) — and accepted services in the states a journey needs:
   `remote`, `onsite` (accepted, unprepared, with a written agreement message), `evidence` (prepared; a corrected message and its correction), `bare` (prepared, nothing else),
   `stale`, `race`, `dup`, `norecv` (prepared, genuine conditions recorded, ready to release), `released` (released through the real Actions: **one Job**). Duties granted: `world.duties`.
-- **For Jobs:** `world.jobs.released_job` / `released_job_code` is a Job in state RELEASED with no responsibility yet, and `jobs.job_holders` lists the holders that hold the Jobs duties
-  (`job.receive`, `job.view`, `job.assign`, `job.start`, …). Start the execution journey from `/jobs/{released_job}` as `officer`. Each scenario is consumed by the test that uses it;
-  add a new scenario in `BuildWorldTest` (one `ready('tag')` call) rather than sharing one between tests.
+- **For Jobs:** `scenarios.execution` and `scenarios.refusals` are released Jobs with no responsibility yet, used by the execution journey; the people are `dispatcher` (view, assign, hold,
+  resolve, close), `technician` and `technician_peer` (start and complete only, so command-only) and `foreign_dispatcher` (another company). `world.jobs` points at the Sales journey's
+  released Job. Each scenario is consumed by the test that uses it; add a new one in `BuildWorldTest` (one `$release('tag')` or `$ready('tag')` call) rather than sharing one between tests.
 - **Mounting** (`frontend/apps/e2e/tests/real-backend/mount.ts`): `openAs(page, user, '/path', width?)` serves the fixture page from the backend's own origin and sets the person's token and duties;
   routes are declared in `frontend/apps/e2e/tests/fixtures/real-backend-app.tsx` (add a `<Route>` for a new screen). `api(request, user, method, path, body?, idempotencyKey?)` calls the real API as that
   person; `jobCodes(request, user)` lists the Jobs they can see (a count is how "exactly one Job" is proved); `recordApi(page)` lists the API calls the page made.
@@ -56,6 +56,12 @@ and sites offered (another customer's refused by the server); missing evidence; 
 server-side even from an open page); stale review (new conditions elsewhere → refused → fresh review → one release); duplicate submission (double-click and a second browser → exactly one
 Job); a second release attempt names the same Job and creates nothing; second preparation refused; viewer / preparer / release-without-Jobs-duty / revoked person / Jobs-blind person / another
 company; 320 px and axe on the real screens.
+
+## What the Jobs journey proves (`job-execution-journey.real.spec.ts`)
+
+Assign (eligible-employee search) → start through the command-only entry → hold → resolve → complete with attestation → assess closeout → close, then the recorded timeline. Refusals: start
+before assignment and by a colleague holding the same duty; completion while held; a BLOCKED assessment; close without a current READY assessment; a stale review; a person without Jobs
+command duties; another company; 320 px and axe. Contract: [job-execution-ui.md](../domain/job-execution-ui.md).
 
 ## Limits (deliberate)
 

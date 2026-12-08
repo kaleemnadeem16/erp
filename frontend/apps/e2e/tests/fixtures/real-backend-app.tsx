@@ -10,6 +10,7 @@ import { CustomerAcceptanceRoute } from "../../../../packages/core-ui/src/featur
 import { HandoverPreparationRoute } from "../../../../packages/core-ui/src/features/handover-preparation/handover-preparation-routes";
 import { HandoverReleaseRoute } from "../../../../packages/core-ui/src/features/handover-release/handover-release-routes";
 import { JobDetailScreen } from "../../../../packages/core-ui/src/features/jobs/job-detail-screen";
+import { JobOperationScreen } from "../../../../packages/core-ui/src/features/jobs/job-operation-screen";
 import { configureQuotationDevMode } from "../../../../packages/core-ui/src/lib/quotation-dev-mode";
 import { TooltipProvider } from "../../../../packages/core-ui/src/components/ui/tooltip";
 import { useAuthStore } from "../../../../packages/core-ui/src/stores/auth-store";
@@ -45,6 +46,7 @@ createRoot(document.getElementById("root")!).render(
           createElement(Route, { path: "/customer-acceptances/:acceptance/prepare-handover", element: createElement(HandoverPreparationRoute) }),
           createElement(Route, { path: "/handover-plans/:plan", element: createElement(HandoverReleaseRoute) }),
           createElement(Route, { path: "/jobs/:id", element: createElement(JobDetailScreen, { presentation: "page" }) }),
+          createElement(Route, { path: "/job-operations", element: createElement(JobOperationScreen) }),
         ),
       ),
     ),

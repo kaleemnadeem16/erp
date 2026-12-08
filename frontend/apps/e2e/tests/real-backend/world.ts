@@ -29,8 +29,8 @@ export interface Scenario {
   job_code?: string;
 }
 export interface World {
-  users: Record<"officer" | "revoked_officer" | "preparer" | "viewer" | "releaser_without_jobs" | "officer_without_job_view" | "evidence_recorder" | "foreign_officer", WorldUser>;
-  scenarios: Record<"remote" | "onsite" | "evidence" | "bare" | "stale" | "race" | "dup" | "norecv" | "released", Scenario>;
+  users: Record<"officer" | "revoked_officer" | "preparer" | "viewer" | "releaser_without_jobs" | "officer_without_job_view" | "evidence_recorder" | "foreign_officer" | "dispatcher" | "technician" | "technician_peer" | "foreign_dispatcher", WorldUser>;
+  scenarios: Record<"remote" | "onsite" | "evidence" | "bare" | "stale" | "race" | "dup" | "norecv" | "released" | "execution" | "refusals", Scenario>;
   decoys: { foreign_contact: number; foreign_site: number };
   /** The reusable Jobs fixture: a Job released through the real Sales release, with its Jobs-capable holders. */
   jobs: { released_job: number; released_job_code: string; job_holders: string[] };

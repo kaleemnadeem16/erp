@@ -138,11 +138,18 @@ class BuildWorldTest extends TestCase
         $norecv = $ready('n1');
 
         // Already released through the real Actions: one Job.
-        $released = $ready('x1');
-        $preview = app(PreviewServiceRelease::class)($this->checker, $released['stage']);
-        $out = app(ReleaseHandoverComponent::class)($this->checker, 'release-x1', $released['stage'], (int) $preview['basis_id'], $preview['fingerprint']);
-        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
-        $released += ['job' => $out['job_id'], 'job_code' => $out['job_code']];
+        $release = function (string $tag) use ($ready): array {
+            $s = $ready($tag);
+            $preview = app(PreviewServiceRelease::class)($this->checker, $s['stage']);
+            $out = app(ReleaseHandoverComponent::class)($this->checker, 'release-'.$tag, $s['stage'], (int) $preview['basis_id'], $preview['fingerprint']);
+            DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+
+            return $s + ['job' => $out['job_id'], 'job_code' => $out['job_code']];
+        };
+        $released = $release('x1');
+        // Jobs execution journeys, one Job per test: the full lifecycle and the refusals.
+        $execution = $release('j1');
+        $refusals = $release('j2');
 
         $officer = [P::QUOTATION_VIEW, P::CUSTOMER_DECISION_VIEW, P::HANDOVER_PREPARE, P::HANDOVER_COMPLETION_BASIS_RECORD, P::HANDOVER_RELEASE, 'job.receive', 'job.view'];
         $company2 = (int) DB::table('companies')->insertGetId(['name' => 'Foreign Company', 'created_at' => now(), 'updated_at' => now()]);
@@ -153,8 +160,17 @@ class BuildWorldTest extends TestCase
         $revoked['duties'] = array_values(array_diff($revoked['duties'], [P::HANDOVER_RELEASE, P::HANDOVER_COMPLETION_BASIS_RECORD]));
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
+        // Jobs execution people. The technician and the peer hold identical duties: only the assignment separates them. The technician has no job.view (command-only entry).
+        $dispatcher = ['job.view', 'job.assign', 'job.hold', 'job.hold.resolve', 'job.close'];
+        $jobsPeople = [
+            'dispatcher' => $this->holder('E2E Dispatcher', $dispatcher),
+            'technician' => $this->holder('E2E Technician', ['job.start', 'job.complete']),
+            'technician_peer' => $this->holder('E2E Peer Technician', ['job.start', 'job.complete']),
+            'foreign_dispatcher' => $this->holder('E2E Foreign Dispatcher', $dispatcher, $company2),
+        ];
+
         $world = [
-            'users' => [
+            'users' => $jobsPeople + [
                 // A real token whose release grants were REVOKED after it was issued: what the server decides, whatever a stale screen still shows.
                 'revoked_officer' => $revoked + ['stale_screen_duties' => $officer],
                 'officer' => $this->holder('E2E Officer', $officer),
@@ -165,7 +181,7 @@ class BuildWorldTest extends TestCase
                 'evidence_recorder' => $this->holder('E2E Evidence Recorder', [P::QUOTATION_VIEW, P::CUSTOMER_DECISION_VIEW, P::CUSTOMER_DECISION_EVIDENCE_RECORD]),
                 'foreign_officer' => $this->holder('E2E Foreign Officer', $officer, $company2),
             ],
-            'scenarios' => compact('remote', 'onsite', 'evidence', 'bare', 'stale', 'race', 'dup', 'norecv', 'released'),
+            'scenarios' => compact('remote', 'onsite', 'evidence', 'bare', 'stale', 'race', 'dup', 'norecv', 'released', 'execution', 'refusals'),
             'decoys' => ['foreign_contact' => (int) DB::table('party_contacts')->where('name', 'Foreign Contact')->value('id'), 'foreign_site' => (int) DB::table('party_sites')->where('name', 'Foreign Site')->value('id')],
             // The reusable Jobs fixture: the released Job above (state RELEASED, no responsibility yet) and the Jobs-capable holders. Agent 2's execution journey starts here.
             'jobs' => ['released_job' => $released['job'], 'released_job_code' => $released['job_code'], 'job_holders' => ['officer', 'officer_without_job_view']],
@@ -173,6 +189,6 @@ class BuildWorldTest extends TestCase
         ];
         DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
         file_put_contents($file, json_encode($world, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
-        $this->assertSame(1, ServiceJob::query()->count());
+        $this->assertSame(3, ServiceJob::query()->count());
     }
 }

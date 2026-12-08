@@ -47,8 +47,10 @@ shell in light/dark modes and at phone width. Tests exercise exact-duty entry, s
 confirmation and pending protection, retained retry identities, stale refresh, independent holds,
 closeout outcomes and revocation. Browser fixtures intercept only the API boundary and use the
 production React components and generated clients; real source/Action/transaction behaviour is
-covered independently by the Jobs backend regression and committed fence-wait tests. No real-user
-permission activation is performed to enable the test journey.
+covered independently by the Jobs backend regression and committed fence-wait tests. The assign-to-close
+path also runs unintercepted against the real application in the
+[real-backend browser journey](../architecture/real-backend-browser-tests.md). No real-user
+permission activation is performed to enable either test.
 
 ## Related
 
