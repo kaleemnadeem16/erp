@@ -5,10 +5,15 @@ name: Pipeline
 # run on every push and PR. Images (amd64 on ubuntu-latest, arm64 natively on ubuntu-24.04-arm)
 # are built and pushed to GHCR only on `main` (ADR 0029). Deploying is a separate, deliberate
 # act on mainvm: deploy/deploy.sh — see docs/architecture/ci-cd.md#deployment.
+# Two levels (docs/architecture/ci-cd.md#fast-and-full-runs). A normal push is FAST: everything except the demo-seeder tests (about 80% of backend test time),
+# and the shared-stack browser shards only when frontend files changed. FULL runs everything: a push or pull request to `main`, a manual run, or `[full ci]` in
+# the head commit message.
 on:
   push:
     branches: ['**']
+    paths-ignore: ['docs/**', '**.md']
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -19,6 +24,42 @@ env:
   NODE_VERSION: '22'
 
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      full: ${{ steps.plan.outputs.full }}
+      demo: ${{ steps.plan.outputs.demo }}
+      frontend: ${{ steps.plan.outputs.frontend }}
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          full=false
+          if [[ "$EVENT" == workflow_dispatch || "$GITHUB_REF" == refs/heads/main || "$BASE_REF" == main || "$MESSAGE" == *'[full ci]'* ]]; then full=true; fi
+          # Compare with the last GREEN run on this branch, not the previous push: a cancelled or failed run's changes must still count.
+          base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pipeline.yml/runs?branch=${GITHUB_REF_NAME}&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""' || true)
+          demo=true; frontend=true
+          if [[ -n "$base" ]] && git merge-base --is-ancestor "$base" HEAD 2>/dev/null; then
+            changed=$(git diff --name-only "$base" HEAD)
+            grep -qE '^(backend/database/seeders/|backend/tests/.*Demo|\.github/)' <<<"$changed" || demo=false
+            grep -qE '^(frontend/|\.github/)' <<<"$changed" || frontend=false
+          fi
+          shards='[1,2,3,4]'
+          if [[ $full == true ]]; then demo=true; frontend=true; shards='[1,2,3,4,5,6,7,8]'; fi
+          printf 'full=%s\ndemo=%s\nfrontend=%s\nshards=%s\n' "$full" "$demo" "$frontend" "$shards" | tee -a "$GITHUB_OUTPUT"
+
   lint-backend:
     runs-on: ubuntu-24.04
     steps:
@@ -65,15 +106,16 @@ jobs:
         run: npx vite build
 
   test-shard:
-    name: test (${{ matrix.shard }}/4)
+    name: test (${{ matrix.shard }})
+    needs: plan
     runs-on: ubuntu-24.04
-    # One process on one runner took ~31 minutes. The suite is split by file into four jobs, each with its own
+    # One process on one runner took ~31 minutes. The suite is split by file into parallel jobs, each with its own
     # PostgreSQL service and `erp_testing` database, so no test sees another's data. The aggregate `test` job below
     # keeps the single name the rest of the pipeline waits on.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     services:
       postgres:
         image: postgres:16
@@ -113,10 +155,15 @@ jobs:
       - name: Pest
         working-directory: backend
         # Pest 3 has no --shard option, so split the files ourselves: round-robin over the sorted list, so a heavy
-        # directory is spread across all four jobs instead of landing in one. Every file lands in exactly one shard.
+        # directory is spread across all jobs instead of landing in one. Every selected file lands in exactly one shard.
+        env:
+          DEMO: ${{ needs.plan.outputs.demo }}
+          SHARDS: ${{ strategy.job-total }}
         run: |
-          mapfile -t files < <(find tests -name '*Test.php' | LC_ALL=C sort | awk -v s=${{ matrix.shard }} -v n=4 '(NR - 1) % n == s - 1')
-          echo "shard ${{ matrix.shard }}/4: ${#files[@]} test files"
+          skip='^$'
+          if [[ $DEMO != true ]]; then skip='Demo[^/]*Test\.php$'; fi
+          mapfile -t files < <(find tests -name '*Test.php' | grep -vE "$skip" | LC_ALL=C sort | awk -v s=${{ matrix.shard }} -v n="$SHARDS" '(NR - 1) % n == s - 1')
+          echo "shard ${{ matrix.shard }}/$SHARDS: ${#files[@]} test files (demo-seeder tests: $DEMO)"
           vendor/bin/pest "${files[@]}"
 
   test:
@@ -209,15 +256,17 @@ jobs:
         run: git diff --exit-code -- frontend/packages/core-api
 
   e2e-shard:
-    name: e2e (${{ matrix.shard }}/3)
+    name: e2e (${{ matrix.shard }}/5)
+    needs: plan
+    if: ${{ needs.plan.outputs.frontend == 'true' }}
     runs-on: ubuntu-24.04
-    # The browser suite is serial inside one job (~12 minutes). Playwright splits it by spec file across three jobs;
+    # The browser suite is serial inside one job (~12 minutes). Playwright splits it by spec file across five jobs;
     # each job seeds its own database, so specs never share data across shards. The aggregate `e2e` job below keeps
     # the single name the rest of the pipeline waits on.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     # Drives the real PO -> receipt -> QA -> availability journey through a
     # real browser against the real app — php artisan serve plus the actual
     # production frontend build (vite preview, not vite dev): dev mode serves
@@ -307,7 +356,7 @@ jobs:
           npx --yes wait-on@7 http://127.0.0.1:5176 --timeout 30000
       - name: Playwright
         working-directory: frontend/apps/e2e
-        run: npx playwright test --shard=${{ matrix.shard }}/3
+        run: npx playwright test --shard=${{ matrix.shard }}/5
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
@@ -408,14 +457,17 @@ jobs:
 
   e2e:
     name: e2e
-    needs: [e2e-shard, e2e-real-backend]
+    needs: [plan, e2e-shard, e2e-real-backend]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     steps:
       - name: Every e2e shard and the real-backend journeys must pass
         run: |
           echo "e2e shards: ${{ needs.e2e-shard.result }}; real-backend journeys: ${{ needs.e2e-real-backend.result }}"
-          [ "${{ needs.e2e-shard.result }}" = "success" ] && [ "${{ needs.e2e-real-backend.result }}" = "success" ]
+          shards="${{ needs.e2e-shard.result }}"
+          # Skipped is acceptable only when the plan found no frontend change.
+          if [ "${{ needs.plan.result }}" = "success" ] && [ "${{ needs.plan.outputs.frontend }}" = "false" ] && [ "$shards" = "skipped" ]; then shards=success; fi
+          [ "$shards" = "success" ] && [ "${{ needs.e2e-real-backend.result }}" = "success" ]
 
   build:
     name: build (${{ matrix.arch }})

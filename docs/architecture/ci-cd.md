@@ -67,6 +67,21 @@ on mainvm, by hand ──→ deploy/deploy.sh → pull, migrate, up --wait, perm
 Image build and deploy are scoped to `main` only — a WIP push to a feature branch or `develop`
 gets full lint/codegen/test feedback without building images nobody is going to deploy.
 
+### Fast and full runs
+
+Owner instruction, 2026-12-08: a normal push should only run what it needs.
+
+| | Fast (normal push) | Full |
+|---|---|---|
+| Starts on | any other push | push or PR to `main`, manual run, or `[full ci]` in the head commit message |
+| Backend tests | all except `*Demo*Test.php`, 4 shards (demo-seeder tests are added when seeders or those tests change) | everything, 8 shards |
+| Shared-stack browser tests | only when `frontend/` or `.github/` changed | always |
+| Lint, codegen, real-backend journeys | always | always |
+
+A push touching only `docs/` or Markdown starts nothing. "Changed" is measured against the last green run on the branch.
+A migration or Action change can break a demo seeder without a fast run noticing, so run a full one before a large
+feature is accepted and before any deployment: use "Run workflow" on the Pipeline page, or `[full ci]`.
+
 ### Tests
 
 **PostgreSQL 16 only** ([ADR 0020](../decisions/0020-postgresql-only.md)). The former dual-engine
