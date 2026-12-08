@@ -131,6 +131,26 @@ class JobCloseoutTest extends TestCase
         $this->assertSame(0, DB::table('job_closeouts')->count());
     }
 
+    public function test_new_agreed_conditions_recorded_after_completion_block_closeout_as_source_conditions_changed(): void
+    {
+        $job = $this->completedJob();
+        $completed = (string) DB::table('job_completions')->where('job_id', $job->id)->value('condition_identity');
+        $this->assertSame('READY', $this->assess($job, 'before')->status, 'unchanged conditions: nothing blocks');
+
+        // A NEW head of the line's agreed-conditions chain (same scope declaration, so the scope itself is unchanged): the Job was completed against the earlier version.
+        $this->recordScopedBasis($this->checker, 'basis-v2', $this->f['acceptance'], $this->f['case'], 'restated');
+        $head = DB::table('service_completion_bases')->orderByDesc('version')->first();
+        $this->assertSame(2, (int) $head->version);
+        $this->assertNotSame($completed, "completion-basis:{$head->company_id}:{$head->id}:v2", 'the current conditions are not the completed ones');
+
+        $blocked = $this->assess($job, 'after');
+        $this->assertSame('BLOCKED', $blocked->status);
+        $this->assertContains('SOURCE_CONDITIONS_CHANGED', $blocked->blockers, 'the specific cause is reported, not only the generic SOURCE_NOT_READY');
+        $this->assertSame('CLOSEOUT_ASSESSMENT_REQUIRED', $this->refusal(fn () => $this->close($job, $blocked->assessmentId, 'k-changed')));
+        $this->assertSame('COMPLETED', $job->fresh()->state);
+        $this->assertSame($completed, (string) DB::table('job_completions')->where('job_id', $job->id)->value('condition_identity'), 'the completion keeps what it attested');
+    }
+
     public function test_replays_create_no_second_assessment_or_closeout(): void
     {
         $job = $this->completedJob();

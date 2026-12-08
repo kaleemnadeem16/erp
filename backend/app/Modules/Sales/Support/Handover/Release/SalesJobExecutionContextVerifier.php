@@ -85,7 +85,9 @@ final class SalesJobExecutionContextVerifier implements JobExecutionContextVerif
         $pinned = $event->relied_on['applicability']['pin'] ?? null;
         $vector = [
             'release_event' => (string) $event->id,
-            'condition' => $event->condition_identity,
+            // The agreed-conditions identity of the CURRENT basis head, not the one the release pinned: closeout compares it with the conditions the Job was completed against
+            // (SOURCE_CONDITIONS_CHANGED). Unchanged source: equal to the pinned identity. No basis head at all: empty, which matches no completion.
+            'condition' => $basis?->conditionIdentity() ?? '',
             'applicability' => $proof['status'].':'.$proof['version'],
             'applicability_pin' => $proof['pin'],
             'acceptance' => (string) $subject->acceptance->id,
