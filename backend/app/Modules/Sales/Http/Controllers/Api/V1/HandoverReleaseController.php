@@ -65,7 +65,7 @@ final class HandoverReleaseController extends Controller
     #[HeaderParameter('Idempotency-Key', 'Per-person request key. Current authority, including the receiver\'s own duty, is rechecked before exact retry.', required: true, type: 'string')]
     #[Response(201, 'Released: one numbered Job created.', type: 'array{data:ServiceReleaseOutcomeResource}')]
     #[Response(200, 'Exact request or business replay of the same release.', type: 'array{data:ServiceReleaseOutcomeResource}')]
-    #[Response(409, 'Stale review, reused key or stage already released differently.', type: 'array{message:string,reason_code:string,errors:array<string,list<string>>}')]
+    #[Response(409, 'Stale review, reused key, stage already released differently, or LOCK_WAIT_TIMEOUT (another operation held the records past the bounded wait; nothing was released, retry the same request).', type: 'array{message:string,reason_code:string,errors:array<string,list<string>>}')]
     public function release(ReleaseServiceRequest $request, int $stage, ReleaseHandoverComponent $release): JsonResponse
     {
         $out = $this->refusing(fn (): array => $release($request->user(), $request->header('Idempotency-Key'), $stage, $request->integer('basis_id'), (string) $request->input('readiness_fingerprint')));

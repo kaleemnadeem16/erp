@@ -140,6 +140,39 @@ class JobCommandApiTest extends TestCase
         $this->assertSame(2, DB::table('job_events')->count());
     }
 
+    /** Runs $request while ANOTHER PostgreSQL session holds a SHARE lock on $table, so the command's write there waits past the bound the company access fence set. */
+    private function whileTableIsHeld(string $table, \Closure $request): TestResponse
+    {
+        $config = config('database.connections.testing');
+        $holder = new \PDO("pgsql:host={$config['host']};port={$config['port']};dbname={$config['database']}", $config['username'], $config['password'], [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
+        $holder->beginTransaction();
+        try {
+            $holder->exec("LOCK TABLE {$table} IN SHARE MODE NOWAIT");
+
+            return $request();
+        } finally {
+            $holder->rollBack();
+        }
+    }
+
+    public function test_a_lock_wait_timeout_under_the_access_fence_is_a_409_conflict_that_writes_nothing_and_can_be_retried(): void
+    {
+        // A hold and a closeout assessment: the fence bounds every later wait in the transaction (here the write itself). The wait expires: 409 LOCK_WAIT_TIMEOUT, never a 500.
+        $hold = $this->payload(['reason' => 'Wait']);
+        $assessment = $this->payload();
+        unset($assessment['command_identity']);
+        foreach ([['holds', $hold, 'job_holds'], ['closeout-assessments', $assessment, 'job_closeout_assessments']] as [$path, $input, $table]) {
+            $before = [DB::table('job_events')->count(), DB::table('job_operation_receipts')->count(), DB::table($table)->count()];
+            $this->whileTableIsHeld($table, fn () => $this->postCommand($path, $input))
+                ->assertStatus(409)->assertJsonPath('reason_code', 'LOCK_WAIT_TIMEOUT')->assertJsonStructure(['message', 'reason_code', 'errors']);
+            $this->assertSame($before, [DB::table('job_events')->count(), DB::table('job_operation_receipts')->count(), DB::table($table)->count()], "{$path}: nothing was written");
+        }
+        // Nothing was applied, so the very same request succeeds once the other operation has finished.
+        $this->postCommand('holds', $hold)->assertOk()->assertJsonPath('data.replayed', false);
+        $this->postCommand('closeout-assessments', array_replace($assessment, ['expected_generation' => (int) DB::table('service_jobs')->where('id', $this->jobId)->value('generation')]))
+            ->assertOk()->assertJsonPath('data.status', 'BLOCKED');
+    }
+
     public function test_ready_assessment_cannot_close_after_fulfilment_or_source_changes(): void
     {
         $this->postCommand('assign', $this->payload(['assignee_id' => $this->operator->id]))->assertOk();

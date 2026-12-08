@@ -15,6 +15,7 @@ use App\Modules\Sales\Support\Handover\HandoverAccess;
 use App\Modules\Sales\Support\Handover\HandoverSubject;
 use App\Modules\Sales\Support\PermissionVocabulary as P;
 use App\Support\CompanyContext;
+use Illuminate\Database\QueryException;
 use LogicException;
 
 /**
@@ -45,16 +46,25 @@ final class ReleaseCoordinator
         $receiver->assertMayReceive($actor);
         $acceptanceId = ReleaseLineage::acceptanceIdOfStage($intent->stageId) ?? throw R::make(R::ACCEPTANCE_NOT_FOUND, 'The handover stage was not found.');
 
-        $outcome = $this->operations->run($actor, 'handover.release', $requestKey, $intent->payload(),
-            function () use ($actor, $acceptanceId, $receiver): HandoverSubject {
-                // Source and access fences first (fresh actor under the company access fence, authority head, acceptance, case, claim heads, revision) — never a Job lock — and THEN the
-                // receiver's own authority, on every attempt: a fresh release, an exact-key replay (whose stored receipt is read only after this returns) and a business replay.
-                $subject = $this->access->lock($actor, $acceptanceId, false, P::HANDOVER_RELEASE);
-                $receiver->assertMayReceive($actor);
+        try {
+            $outcome = $this->operations->run($actor, 'handover.release', $requestKey, $intent->payload(),
+                function () use ($actor, $acceptanceId, $receiver): HandoverSubject {
+                    // Source and access fences first (fresh actor under the company access fence, authority head, acceptance, case, claim heads, revision) — never a Job lock — and THEN the
+                    // receiver's own authority, on every attempt: a fresh release, an exact-key replay (whose stored receipt is read only after this returns) and a business replay.
+                    $subject = $this->access->lock($actor, $acceptanceId, false, P::HANDOVER_RELEASE);
+                    $receiver->assertMayReceive($actor);
 
-                return $subject;
-            },
-            fn (HandoverSubject $s): array => $this->work($actor, $requestKey, $intent, $s));
+                    return $subject;
+                },
+                fn (HandoverSubject $s): array => $this->work($actor, $requestKey, $intent, $s));
+        } catch (QueryException $e) {
+            // Every wait after the company access fence inherits its transaction-local lock_timeout (source locks, the receiver's Job numbering): an expired wait is a conflict
+            // with another operation — the whole release rolled back — answered with a stable code, never a raw database error. Not retried here: that would exceed the bound.
+            if ((string) ($e->errorInfo[0] ?? '') === '55P03') {
+                throw R::make(R::LOCK_WAIT_TIMEOUT, 'Another operation is changing these records; nothing was released. Retry the request in a moment.');
+            }
+            throw $e;
+        }
 
         return ['release_event_id' => (int) $outcome['result']['release_event_id'], 'case_id' => (int) $outcome['result']['case_id'], 'job_id' => (int) $outcome['result']['job_id'],
             'job_code' => (string) $outcome['result']['job_code'], 'replayed' => $outcome['replayed']];

@@ -47,6 +47,9 @@ final class CustomerDecisionRefusal
 
     public const RELEASE_ALREADY_RECORDED = 'RELEASE_ALREADY_RECORDED';
 
+    /** A bounded lock wait under the company access fence expired (SQLSTATE 55P03) because another operation held the records; nothing was written, the same request may be retried. */
+    public const LOCK_WAIT_TIMEOUT = 'LOCK_WAIT_TIMEOUT';
+
     public static function make(string $code, string $message, ?string $field = null): DomainInvariantException
     {
         return new DomainInvariantException($message, $field, $code);

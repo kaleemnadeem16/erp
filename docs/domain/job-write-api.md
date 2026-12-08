@@ -56,7 +56,11 @@ FULFILMENT_MISSING and FULFILMENT_MISMATCH. HTTP does not reproduce their busine
 
 Authentication refuses with 401, operation authority with 403. Only JOB_NOT_FOUND is translated to
 a generic `404 {message: "The Job was not found."}` for commands; other domain refusals keep the
-existing 422 message/errors/reason_code contract. No financial figures, private source context,
+existing 422 message/errors/reason_code contract. One exception is a conflict, not a business rule:
+a lock wait that outlasts the bound the company access fence sets for the whole command or assessment
+transaction (SQLSTATE 55P03, another operation held the records) is `409` with the same
+message/errors/reason_code shape and `reason_code: LOCK_WAIT_TIMEOUT`. Nothing was written; the
+screen keeps the original request key and command identity and offers to retry them unchanged. No financial figures, private source context,
 hashes, pins, source vectors or broad history appear in command results.
 
 ## Minimal operation context

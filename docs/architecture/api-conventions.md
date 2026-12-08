@@ -114,7 +114,7 @@ what returns the real 403, which is one more reason every write needs both guard
 | A surface that cannot be narrowed to a limited person's scope | 403 (`REFUSED_WHEN_LIMITED`) |
 | A field the caller may not see | omitted from the body, and a filter/sort/include on it is refused |
 | A business rule or state refuses the operation | 422 with a `reason_code` where the client can act on it |
-| A race on current state | 409 (database conflict) or 422 `STALE_EVIDENCE` for stale evidence |
+| A race on current state | 409 (database conflict) or 422 `STALE_EVIDENCE` for stale evidence; a bounded lock wait that expires under the company access fence is 409 `LOCK_WAIT_TIMEOUT` where an endpoint maps it (Jobs commands and closeout assessment, the Sales service release) |
 
 ### Refusal reason codes
 

@@ -26,14 +26,17 @@ use App\Modules\Jobs\Http\Resources\JobCloseoutAssessmentResource;
 use App\Modules\Jobs\Http\Resources\JobCommandResource;
 use App\Modules\Jobs\Http\Resources\JobOperationContextResource;
 use App\Modules\Jobs\Queries\ReadJobOperationContext;
+use App\Modules\Jobs\Support\Lifecycle\JobLifecycleRefusal;
 use Closure;
 use Dedoc\Scramble\Attributes\Response;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class JobCommandController extends Controller
 {
     #[Response(404, 'The Job was not found.', type: 'array{message:string}')]
+    #[Response(409, 'LOCK_WAIT_TIMEOUT: another operation held the records past the bounded wait; nothing was written, retry the same request.', type: 'array{message:string,reason_code:string,errors:array<string,list<string>>}')]
     #[Response(200, 'Safe command result, including retries.', type: 'array{data:JobCommandResource}')]
     public function jobsAssign(AssignJobRequest $request, int $job, AssignJobResponsibility $action): JobCommandResource
     {
@@ -47,6 +50,7 @@ final class JobCommandController extends Controller
     }
 
     #[Response(404, 'The Job was not found.', type: 'array{message:string}')]
+    #[Response(409, 'LOCK_WAIT_TIMEOUT: another operation held the records past the bounded wait; nothing was written, retry the same request.', type: 'array{message:string,reason_code:string,errors:array<string,list<string>>}')]
     #[Response(200, 'Safe command result, including retries.', type: 'array{data:JobCommandResource}')]
     public function jobsStart(StartJobRequest $request, int $job, StartJob $action): JobCommandResource
     {
@@ -58,6 +62,7 @@ final class JobCommandController extends Controller
     }
 
     #[Response(404, 'The Job was not found.', type: 'array{message:string}')]
+    #[Response(409, 'LOCK_WAIT_TIMEOUT: another operation held the records past the bounded wait; nothing was written, retry the same request.', type: 'array{message:string,reason_code:string,errors:array<string,list<string>>}')]
     #[Response(200, 'Safe command result, including retries.', type: 'array{data:JobCommandResource}')]
     public function jobsHold(PlaceJobHoldRequest $request, int $job, PlaceJobHold $action): JobCommandResource
     {
@@ -69,6 +74,7 @@ final class JobCommandController extends Controller
     }
 
     #[Response(404, 'The Job was not found.', type: 'array{message:string}')]
+    #[Response(409, 'LOCK_WAIT_TIMEOUT: another operation held the records past the bounded wait; nothing was written, retry the same request.', type: 'array{message:string,reason_code:string,errors:array<string,list<string>>}')]
     #[Response(200, 'Safe command result, including retries.', type: 'array{data:JobCommandResource}')]
     public function jobsResolveHold(ResolveJobHoldRequest $request, int $job, ResolveJobHold $action): JobCommandResource
     {
@@ -80,6 +86,7 @@ final class JobCommandController extends Controller
     }
 
     #[Response(404, 'The Job was not found.', type: 'array{message:string}')]
+    #[Response(409, 'LOCK_WAIT_TIMEOUT: another operation held the records past the bounded wait; nothing was written, retry the same request.', type: 'array{message:string,reason_code:string,errors:array<string,list<string>>}')]
     #[Response(200, 'Safe command result, including retries.', type: 'array{data:JobCommandResource}')]
     public function jobsComplete(CompleteJobRequest $request, int $job, CompleteJob $action): JobCommandResource
     {
@@ -91,6 +98,7 @@ final class JobCommandController extends Controller
     }
 
     #[Response(404, 'The Job was not found.', type: 'array{message:string}')]
+    #[Response(409, 'LOCK_WAIT_TIMEOUT: another operation held the records past the bounded wait; nothing was recorded, retry the same request.', type: 'array{message:string,reason_code:string,errors:array<string,list<string>>}')]
     #[Response(200, 'Recorded READY or BLOCKED assessment.', type: 'array{data:JobCloseoutAssessmentResource}')]
     public function jobsAssessCloseout(AssessJobCloseoutRequest $request, int $job, AssessJobCloseout $action): JobCloseoutAssessmentResource
     {
@@ -100,6 +108,7 @@ final class JobCommandController extends Controller
     }
 
     #[Response(404, 'The Job was not found.', type: 'array{message:string}')]
+    #[Response(409, 'LOCK_WAIT_TIMEOUT: another operation held the records past the bounded wait; nothing was written, retry the same request.', type: 'array{message:string,reason_code:string,errors:array<string,list<string>>}')]
     #[Response(200, 'Safe command result, including retries.', type: 'array{data:JobCommandResource}')]
     public function jobsClose(CloseJobRequest $request, int $job, CloseJob $action): JobCommandResource
     {
@@ -138,6 +147,11 @@ final class JobCommandController extends Controller
         } catch (DomainInvariantException $exception) {
             if ($exception->reasonCode === 'JOB_NOT_FOUND') {
                 throw new NotFoundHttpException('The Job was not found.');
+            }
+            // A conflict with another operation, not a business-rule refusal: 409 with the same message/reason_code/errors shape (api-conventions.md).
+            if ($exception->reasonCode === JobLifecycleRefusal::LOCK_WAIT_TIMEOUT) {
+                throw new HttpResponseException(response()->json(['message' => $exception->getMessage(), 'reason_code' => $exception->reasonCode,
+                    'errors' => [($exception->field ?? 'id') => [$exception->getMessage()]]], 409));
             }
             throw $exception;
         }

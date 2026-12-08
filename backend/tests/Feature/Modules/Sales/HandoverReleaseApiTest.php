@@ -163,6 +163,25 @@ class HandoverReleaseApiTest extends TestCase
         $this->assertStringNotContainsString('agreed_text', $out->getContent());
     }
 
+    public function test_a_lock_wait_timeout_under_the_access_fence_is_a_409_conflict_that_releases_nothing_and_can_be_retried(): void
+    {
+        $this->postBasis()->assertCreated();
+        $p = $this->preview();
+        $before = $this->counts();
+        // Another session holds the release evidence table: the release's write waits past the bound its company access fence set for the whole transaction.
+        $config = config('database.connections.testing');
+        $holder = new \PDO("pgsql:host={$config['host']};port={$config['port']};dbname={$config['database']}", $config['username'], $config['password'], [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
+        $holder->beginTransaction();
+        try {
+            $holder->exec('LOCK TABLE handover_release_events IN SHARE MODE NOWAIT');
+            $this->postRelease($p)->assertStatus(409)->assertJsonPath('reason_code', 'LOCK_WAIT_TIMEOUT')->assertJsonStructure(['message', 'reason_code', 'errors']);
+        } finally {
+            $holder->rollBack();
+        }
+        $this->assertSame($before, $this->counts(), 'nothing was released');
+        $this->postRelease($p)->assertCreated()->assertJsonPath('data.replayed', false);
+    }
+
     public function test_unauthenticated_staged_and_missing_duties_are_refused_before_any_write(): void
     {
         $before = $this->counts();

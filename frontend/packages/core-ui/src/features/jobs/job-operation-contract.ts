@@ -130,12 +130,17 @@ export const jobRefusalAdvice: Record<string, string> = {
     "Review the current Job before starting a different command.",
   COMMAND_CONFLICT:
     "Review the current Job before starting a different command.",
+  LOCK_WAIT_TIMEOUT: "Retry the original request in a moment.",
 };
+
+/** Refusals after which nothing was written, so the very same request (same keys) is safe and correct to retry. */
+const retryableReasons = ["CONCURRENT_CHANGE", "LOCK_WAIT_TIMEOUT"];
 
 export function retainJobAttempt(error: unknown): boolean {
   return (
     isTransientFailure(error) ||
-    (isApiError(error) && error.body?.reason_code === "CONCURRENT_CHANGE")
+    (isApiError(error) &&
+      retryableReasons.includes(error.body?.reason_code ?? ""))
   );
 }
 

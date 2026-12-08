@@ -40,6 +40,7 @@ async function mount(
     assigned?: boolean;
     uncertain?: boolean;
     concurrent?: boolean;
+    lockTimeout?: boolean;
     closeBlocked?: boolean;
     stale?: boolean;
     revoked?: boolean;
@@ -216,6 +217,19 @@ async function mount(
               message: "The Job changed; reload it.",
               reason_code: "STALE_GENERATION",
               errors: { expected_generation: ["Reload current Job context."] },
+            },
+          });
+        }
+        if (opts.lockTimeout && first) {
+          // The bounded lock wait expired before anything was written: 409 with a stable code, nothing applied.
+          first = false;
+          return route.fulfill({
+            status: 409,
+            json: {
+              message:
+                "Another operation is changing these records; nothing was changed. Retry the request in a moment.",
+              reason_code: "LOCK_WAIT_TIMEOUT",
+              errors: { job_id: ["Retry the request in a moment."] },
             },
           });
         }
@@ -751,6 +765,28 @@ test("concurrent-change retry preserves the original transport and semantic iden
   await review(page);
   await page.getByLabel("Reason", { exact: true }).fill("Wait");
   await confirm(page, "Place on hold");
+  await page.getByRole("button", { name: "Retry original request" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const writes = requests.filter((r) => r.method === "POST");
+  expect(writes).toHaveLength(2);
+  expect(writes[0]!.body).toEqual(writes[1]!.body);
+  expect(applied.size).toBe(1);
+});
+
+test("a lock-wait conflict writes nothing and the retry resends the original request once", async ({
+  page,
+}) => {
+  const { requests, applied } = await mount(page, {
+    duties: ["job.hold"],
+    lockTimeout: true,
+  });
+  await review(page);
+  await page.getByLabel("Reason", { exact: true }).fill("Wait");
+  await confirm(page, "Place on hold");
+  await expect(
+    page.getByText(/Another operation is changing these records/),
+  ).toBeVisible();
+  expect(applied.size).toBe(0);
   await page.getByRole("button", { name: "Retry original request" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const writes = requests.filter((r) => r.method === "POST");

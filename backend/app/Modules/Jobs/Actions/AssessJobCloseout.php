@@ -14,6 +14,7 @@ use App\Modules\Jobs\Support\Lifecycle\JobCloseoutOutcome;
 use App\Modules\Jobs\Support\Lifecycle\JobLifecycleOperation;
 use App\Modules\Jobs\Support\Lifecycle\JobLifecycleRefusal;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -49,8 +50,16 @@ final class AssessJobCloseout
         for ($attempt = 1; ; $attempt++) {
             try {
                 return DB::transaction(fn (): JobCloseoutOutcome => $this->attempt($actor, $job, $expectedGeneration, $requestKey, $hash));
-            } catch (UniqueConstraintViolationException) {
-                // Lost a race on this actor's key: restart the whole operation (the replay now finds the winner). Never continue in an aborted transaction.
+            } catch (UniqueConstraintViolationException|QueryException $e) {
+                // A bounded lock wait expired under the fence: a conflict with another operation, refused with a stable code (never a raw database error).
+                if (($timeout = JobLifecycleRefusal::forLockWaitTimeout($e)) !== null) {
+                    throw $timeout;
+                }
+                // Lost a race on this actor's key, a deadlock or a serialisation failure: restart the whole operation (the replay now finds the winner). Never continue in an
+                // aborted transaction.
+                if (! JobLifecycleOperation::retryable($e)) {
+                    throw $e;
+                }
                 if (DB::transactionLevel() > 0 || $attempt >= 3) {
                     throw JobLifecycleRefusal::make(JobLifecycleRefusal::CONCURRENT_CHANGE, 'The Job changed at the same time; retry the request.', 'job_id');
                 }

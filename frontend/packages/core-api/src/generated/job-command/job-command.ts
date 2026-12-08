@@ -29,23 +29,30 @@ import type {
   CompleteJobRequest,
   JobsAssessCloseout200,
   JobsAssessCloseout404,
+  JobsAssessCloseout409,
   JobsAssign200,
   JobsAssign404,
+  JobsAssign409,
   JobsClose200,
   JobsClose404,
+  JobsClose409,
   JobsComplete200,
   JobsComplete404,
+  JobsComplete409,
   JobsCompletionAttestationContext200,
   JobsCompletionAttestationContext404,
   JobsHold200,
   JobsHold404,
+  JobsHold409,
   JobsOperationContext200,
   JobsOperationContext404,
   JobsOperationContextParams,
   JobsResolveHold200,
   JobsResolveHold404,
+  JobsResolveHold409,
   JobsStart200,
   JobsStart404,
+  JobsStart409,
   PlaceJobHoldRequest,
   ResolveJobHoldRequest,
   StartJobRequest,
@@ -76,6 +83,11 @@ export type jobsAssignResponse404 = {
   status: 404;
 };
 
+export type jobsAssignResponse409 = {
+  data: JobsAssign409;
+  status: 409;
+};
+
 export type jobsAssignResponse422 = {
   data: ValidationExceptionResponse;
   status: 422;
@@ -88,6 +100,7 @@ export type jobsAssignResponseError = (
   | jobsAssignResponse401
   | jobsAssignResponse403
   | jobsAssignResponse404
+  | jobsAssignResponse409
   | jobsAssignResponse422
 ) & {
   headers: Headers;
@@ -118,6 +131,7 @@ export const getJobsAssignMutationOptions = <
     | AuthenticationExceptionResponse
     | AuthorizationExceptionResponse
     | JobsAssign404
+    | JobsAssign409
     | ValidationExceptionResponse,
   TContext = unknown,
 >(options?: {
@@ -163,6 +177,7 @@ export type JobsAssignMutationError =
   | AuthenticationExceptionResponse
   | AuthorizationExceptionResponse
   | JobsAssign404
+  | JobsAssign409
   | ValidationExceptionResponse;
 
 export const useJobsAssign = <
@@ -170,6 +185,7 @@ export const useJobsAssign = <
     | AuthenticationExceptionResponse
     | AuthorizationExceptionResponse
     | JobsAssign404
+    | JobsAssign409
     | ValidationExceptionResponse,
   TContext = unknown,
 >(
@@ -213,6 +229,11 @@ export type jobsStartResponse404 = {
   status: 404;
 };
 
+export type jobsStartResponse409 = {
+  data: JobsStart409;
+  status: 409;
+};
+
 export type jobsStartResponse422 = {
   data: ValidationExceptionResponse;
   status: 422;
@@ -225,6 +246,7 @@ export type jobsStartResponseError = (
   | jobsStartResponse401
   | jobsStartResponse403
   | jobsStartResponse404
+  | jobsStartResponse409
   | jobsStartResponse422
 ) & {
   headers: Headers;
@@ -255,6 +277,7 @@ export const getJobsStartMutationOptions = <
     | AuthenticationExceptionResponse
     | AuthorizationExceptionResponse
     | JobsStart404
+    | JobsStart409
     | ValidationExceptionResponse,
   TContext = unknown,
 >(options?: {
@@ -300,6 +323,7 @@ export type JobsStartMutationError =
   | AuthenticationExceptionResponse
   | AuthorizationExceptionResponse
   | JobsStart404
+  | JobsStart409
   | ValidationExceptionResponse;
 
 export const useJobsStart = <
@@ -307,6 +331,7 @@ export const useJobsStart = <
     | AuthenticationExceptionResponse
     | AuthorizationExceptionResponse
     | JobsStart404
+    | JobsStart409
     | ValidationExceptionResponse,
   TContext = unknown,
 >(
@@ -350,6 +375,11 @@ export type jobsHoldResponse404 = {
   status: 404;
 };
 
+export type jobsHoldResponse409 = {
+  data: JobsHold409;
+  status: 409;
+};
+
 export type jobsHoldResponse422 = {
   data: ValidationExceptionResponse;
   status: 422;
@@ -362,6 +392,7 @@ export type jobsHoldResponseError = (
   | jobsHoldResponse401
   | jobsHoldResponse403
   | jobsHoldResponse404
+  | jobsHoldResponse409
   | jobsHoldResponse422
 ) & {
   headers: Headers;
@@ -391,6 +422,7 @@ export const getJobsHoldMutationOptions = <
     | AuthenticationExceptionResponse
     | AuthorizationExceptionResponse
     | JobsHold404
+    | JobsHold409
     | ValidationExceptionResponse,
   TContext = unknown,
 >(options?: {
@@ -436,6 +468,7 @@ export type JobsHoldMutationError =
   | AuthenticationExceptionResponse
   | AuthorizationExceptionResponse
   | JobsHold404
+  | JobsHold409
   | ValidationExceptionResponse;
 
 export const useJobsHold = <
@@ -443,6 +476,7 @@ export const useJobsHold = <
     | AuthenticationExceptionResponse
     | AuthorizationExceptionResponse
     | JobsHold404
+    | JobsHold409
     | ValidationExceptionResponse,
   TContext = unknown,
 >(
@@ -486,6 +520,11 @@ export type jobsResolveHoldResponse404 = {
   status: 404;
 };
 
+export type jobsResolveHoldResponse409 = {
+  data: JobsResolveHold409;
+  status: 409;
+};
+
 export type jobsResolveHoldResponse422 = {
   data: ValidationExceptionResponse;
   status: 422;
@@ -498,6 +537,7 @@ export type jobsResolveHoldResponseError = (
   | jobsResolveHoldResponse401
   | jobsResolveHoldResponse403
   | jobsResolveHoldResponse404
+  | jobsResolveHoldResponse409
   | jobsResolveHoldResponse422
 ) & {
   headers: Headers;
@@ -528,6 +568,7 @@ export const getJobsResolveHoldMutationOptions = <
     | AuthenticationExceptionResponse
     | AuthorizationExceptionResponse
     | JobsResolveHold404
+    | JobsResolveHold409
     | ValidationExceptionResponse,
   TContext = unknown,
 >(options?: {
@@ -573,6 +614,7 @@ export type JobsResolveHoldMutationError =
   | AuthenticationExceptionResponse
   | AuthorizationExceptionResponse
   | JobsResolveHold404
+  | JobsResolveHold409
   | ValidationExceptionResponse;
 
 export const useJobsResolveHold = <
@@ -580,6 +622,7 @@ export const useJobsResolveHold = <
     | AuthenticationExceptionResponse
     | AuthorizationExceptionResponse
     | JobsResolveHold404
+    | JobsResolveHold409
     | ValidationExceptionResponse,
   TContext = unknown,
 >(
@@ -623,6 +666,11 @@ export type jobsCompleteResponse404 = {
   status: 404;
 };
 
+export type jobsCompleteResponse409 = {
+  data: JobsComplete409;
+  status: 409;
+};
+
 export type jobsCompleteResponse422 = {
   data: ValidationExceptionResponse;
   status: 422;
@@ -635,6 +683,7 @@ export type jobsCompleteResponseError = (
   | jobsCompleteResponse401
   | jobsCompleteResponse403
   | jobsCompleteResponse404
+  | jobsCompleteResponse409
   | jobsCompleteResponse422
 ) & {
   headers: Headers;
@@ -665,6 +714,7 @@ export const getJobsCompleteMutationOptions = <
     | AuthenticationExceptionResponse
     | AuthorizationExceptionResponse
     | JobsComplete404
+    | JobsComplete409
     | ValidationExceptionResponse,
   TContext = unknown,
 >(options?: {
@@ -710,6 +760,7 @@ export type JobsCompleteMutationError =
   | AuthenticationExceptionResponse
   | AuthorizationExceptionResponse
   | JobsComplete404
+  | JobsComplete409
   | ValidationExceptionResponse;
 
 export const useJobsComplete = <
@@ -717,6 +768,7 @@ export const useJobsComplete = <
     | AuthenticationExceptionResponse
     | AuthorizationExceptionResponse
     | JobsComplete404
+    | JobsComplete409
     | ValidationExceptionResponse,
   TContext = unknown,
 >(
@@ -760,6 +812,11 @@ export type jobsAssessCloseoutResponse404 = {
   status: 404;
 };
 
+export type jobsAssessCloseoutResponse409 = {
+  data: JobsAssessCloseout409;
+  status: 409;
+};
+
 export type jobsAssessCloseoutResponse422 = {
   data: ValidationExceptionResponse;
   status: 422;
@@ -773,6 +830,7 @@ export type jobsAssessCloseoutResponseError = (
   | jobsAssessCloseoutResponse401
   | jobsAssessCloseoutResponse403
   | jobsAssessCloseoutResponse404
+  | jobsAssessCloseoutResponse409
   | jobsAssessCloseoutResponse422
 ) & {
   headers: Headers;
@@ -806,6 +864,7 @@ export const getJobsAssessCloseoutMutationOptions = <
     | AuthenticationExceptionResponse
     | AuthorizationExceptionResponse
     | JobsAssessCloseout404
+    | JobsAssessCloseout409
     | ValidationExceptionResponse,
   TContext = unknown,
 >(options?: {
@@ -851,6 +910,7 @@ export type JobsAssessCloseoutMutationError =
   | AuthenticationExceptionResponse
   | AuthorizationExceptionResponse
   | JobsAssessCloseout404
+  | JobsAssessCloseout409
   | ValidationExceptionResponse;
 
 export const useJobsAssessCloseout = <
@@ -858,6 +918,7 @@ export const useJobsAssessCloseout = <
     | AuthenticationExceptionResponse
     | AuthorizationExceptionResponse
     | JobsAssessCloseout404
+    | JobsAssessCloseout409
     | ValidationExceptionResponse,
   TContext = unknown,
 >(
@@ -901,6 +962,11 @@ export type jobsCloseResponse404 = {
   status: 404;
 };
 
+export type jobsCloseResponse409 = {
+  data: JobsClose409;
+  status: 409;
+};
+
 export type jobsCloseResponse422 = {
   data: ValidationExceptionResponse;
   status: 422;
@@ -913,6 +979,7 @@ export type jobsCloseResponseError = (
   | jobsCloseResponse401
   | jobsCloseResponse403
   | jobsCloseResponse404
+  | jobsCloseResponse409
   | jobsCloseResponse422
 ) & {
   headers: Headers;
@@ -943,6 +1010,7 @@ export const getJobsCloseMutationOptions = <
     | AuthenticationExceptionResponse
     | AuthorizationExceptionResponse
     | JobsClose404
+    | JobsClose409
     | ValidationExceptionResponse,
   TContext = unknown,
 >(options?: {
@@ -988,6 +1056,7 @@ export type JobsCloseMutationError =
   | AuthenticationExceptionResponse
   | AuthorizationExceptionResponse
   | JobsClose404
+  | JobsClose409
   | ValidationExceptionResponse;
 
 export const useJobsClose = <
@@ -995,6 +1064,7 @@ export const useJobsClose = <
     | AuthenticationExceptionResponse
     | AuthorizationExceptionResponse
     | JobsClose404
+    | JobsClose409
     | ValidationExceptionResponse,
   TContext = unknown,
 >(

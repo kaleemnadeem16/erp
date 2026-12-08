@@ -215,6 +215,8 @@ export const REFUSAL_MESSAGES: Record<string, string> = {
     "This service has already been released. A service creates exactly one Job and cannot create a second.",
   RELEASE_RECEIVER_UNAVAILABLE:
     "Releasing is not available right now: nothing can receive the released service.",
+  LOCK_WAIT_TIMEOUT:
+    "Someone else is changing these records right now, so nothing was released. Try again in a moment.",
   INVALID_INPUT:
     "The message does not qualify. It must be written, from a sender whose authority was checked, recorded after the acceptance, and be exactly the agreed conditions.",
 };

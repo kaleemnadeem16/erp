@@ -104,6 +104,9 @@ test("responses are parsed to the safe shape; wording is plain, covers every blo
   for (const code of Object.keys(BLOCKER_TEXT)) expect(blockerText(code)).toBe(BLOCKER_TEXT[code]);
   expect(blockerText("SOMETHING_NEW")).toMatch(/not met yet/);
   expect(refusalMessage(apiError(409, "RELEASE_ALREADY_RECORDED"))).toBe(REFUSAL_MESSAGES.RELEASE_ALREADY_RECORDED);
+  expect(refusalMessage(apiError(409, "LOCK_WAIT_TIMEOUT"))).toMatch(/nothing was released\. Try again/);
+  expect(needsFreshReview(apiError(409, "LOCK_WAIT_TIMEOUT"))).toBe(false);
+  expect(alreadyReleased(apiError(409, "LOCK_WAIT_TIMEOUT"))).toBe(false);
   expect(refusalMessage(apiError(403))).toMatch(/receive jobs/);
   expect(needsFreshReview(apiError(409, "PREVIEW_TOKEN_STALE"))).toBe(true);
   expect(alreadyReleased(apiError(409, "RELEASE_ALREADY_RECORDED"))).toBe(true);

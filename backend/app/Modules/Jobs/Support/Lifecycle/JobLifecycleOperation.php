@@ -90,9 +90,13 @@ final class JobLifecycleOperation
             try {
                 return DB::transaction(fn (): JobLifecycleOutcome => $this->attempt($actor, $duties, $job, $intent, $requestKey, $toState, $precheck, $writeChild));
             } catch (UniqueConstraintViolationException|QueryException $e) {
+                // A bounded lock wait expired under the fence: a conflict with another operation, refused with a stable code (never a raw database error).
+                if (($timeout = JobLifecycleRefusal::forLockWaitTimeout($e)) !== null) {
+                    throw $timeout;
+                }
                 // A lost race on a unique key, a deadlock or a serialisation failure: restart the WHOLE operation (authority, replay, fences, locks, checks) — never
                 // continue in an aborted transaction. Only possible when this is the outermost transaction; inside a caller's it is refused for the caller to retry.
-                if (! $this->retryable($e)) {
+                if (! self::retryable($e)) {
                     throw $e;
                 }
                 if (DB::transactionLevel() > 0 || $attempt >= self::ATTEMPTS) {
@@ -102,7 +106,8 @@ final class JobLifecycleOperation
         }
     }
 
-    private function retryable(Throwable $e): bool
+    /** A lost unique-key race, a deadlock or a serialisation failure: the whole operation may be restarted. */
+    public static function retryable(Throwable $e): bool
     {
         $state = $e instanceof QueryException ? (string) ($e->errorInfo[0] ?? '') : '';
 
