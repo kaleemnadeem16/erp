@@ -8,6 +8,7 @@ use App\Modules\Purchasing\Http\Controllers\Api\V1\PurchaseOrderController;
 use App\Modules\Purchasing\Http\Controllers\Api\V1\PurchasingPolicyChangeController;
 use App\Modules\Purchasing\Http\Controllers\Api\V1\PurchasingSettingsController;
 use App\Modules\Purchasing\Http\Controllers\Api\V1\QualityDispositionController;
+use App\Modules\Purchasing\Http\Controllers\Api\V1\ServiceAcceptanceController;
 use App\Modules\Purchasing\Http\Controllers\Api\V1\SupplierOfferController;
 use App\Modules\Purchasing\Http\Controllers\Api\V1\SupplierReturnController;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('purchase-orders/{purchaseOrder}/submit', [PurchaseOrderController::class, 'submit'])->name('purchase-orders.submit');
     Route::post('purchase-orders/{purchaseOrder}/issue', [PurchaseOrderController::class, 'issue'])->name('purchase-orders.issue');
     Route::post('purchase-orders/{purchaseOrder}/cancel', [PurchaseOrderController::class, 'cancel'])->name('purchase-orders.cancel');
+    // Supplier service acceptance (ADR 0149): duties STAGED, every caller refused until a separately authorised release.
+    Route::get('purchase-orders/{purchaseOrder}/service-acceptance', [ServiceAcceptanceController::class, 'show'])->name('purchase-orders.service-acceptance.show');
+    Route::post('purchase-orders/{purchaseOrder}/service-acceptance/lines/{line}/records', [ServiceAcceptanceController::class, 'record'])->whereNumber('line')->name('purchase-orders.service-acceptance.record');
+    Route::post('purchase-orders/{purchaseOrder}/service-acceptance/records/{record}/decisions', [ServiceAcceptanceController::class, 'decide'])->whereNumber('record')->name('purchase-orders.service-acceptance.decide');
     Route::post('purchase-order-lines/{purchaseOrderLine}/short-close', [PurchaseOrderController::class, 'shortClose'])->name('purchase-order-lines.short-close');
     Route::post('inventory-cutovers/{inventoryCutover}/commit-open-purchase-orders', [PurchaseOrderController::class, 'commitCutover'])->name('inventory-cutovers.open-purchase-orders.commit');
     Route::apiResource('goods-receipts', GoodsReceiptController::class)->only(['index', 'store', 'show']);

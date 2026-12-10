@@ -6,6 +6,8 @@ namespace App\Modules\Purchasing\Support;
 
 use App\Modules\Administration\Models\AccessScopeLimit;
 use App\Modules\Purchasing\Models\PurchaseOrder;
+use App\Modules\Purchasing\Support\ServiceAcceptance\ServiceAcceptanceAccess;
+use App\Modules\Purchasing\Support\ServiceAcceptance\ServiceAcceptanceDutyManifest;
 use App\Support\CompanyContext;
 use App\Support\Scope\RecordScope;
 use App\Support\Scope\ResolvedScope;
@@ -42,8 +44,12 @@ final class PurchaseOrderScopeAdapter implements ResourceScopeAdapter
 
     public function supports(string $duty, string $scope): bool
     {
-        return in_array($duty, self::LIMITABLE, true)
-            && in_array($scope, ['ALL', AccessScopeLimit::OWN, AccessScopeLimit::ASSIGNED, AccessScopeLimit::MY_UNITS], true);
+        // Supplier service acceptance duties (ADR 0149) reach orders through this same scope, but only once their manifest marks them ACTIVE: a STAGED duty
+        // reaches nothing and cannot be given a limit.
+        $limitable = in_array($duty, self::LIMITABLE, true)
+            || (in_array($duty, ServiceAcceptanceAccess::READ_DUTIES, true) && app(ServiceAcceptanceDutyManifest::class)->isActive($duty));
+
+        return $limitable && in_array($scope, ['ALL', AccessScopeLimit::OWN, AccessScopeLimit::ASSIGNED, AccessScopeLimit::MY_UNITS], true);
     }
 
     /**

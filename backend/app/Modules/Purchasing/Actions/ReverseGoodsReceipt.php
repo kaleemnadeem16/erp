@@ -16,8 +16,8 @@ use App\Modules\Purchasing\Models\PurchaseOrderLine;
 use App\Modules\Purchasing\Models\QualityDisposition;
 use App\Modules\Purchasing\Support\GoodsReceiptStatus;
 use App\Modules\Purchasing\Support\PurchaseOrderStatus;
+use App\Modules\Purchasing\Support\ServiceAcceptance\ServiceLineProgress;
 use App\Support\Scope\DecisionActor;
-use Brick\Math\BigDecimal;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -100,16 +100,7 @@ final class ReverseGoodsReceipt
                 if ($order->status !== PurchaseOrderStatus::Closed) {
                     continue;
                 }
-                $stillAllTerminal = $order->lines()->get()->every(function (PurchaseOrderLine $poLine): bool {
-                    if (BigDecimal::of($poLine->short_closed_stock_qty)->isGreaterThan(0)) {
-                        return true;
-                    }
-                    $posted = GoodsReceiptLine::query()->where('purchase_order_line_id', $poLine->id)
-                        ->whereHas('goodsReceipt', fn ($query) => $query->where('status', GoodsReceiptStatus::Posted->value))
-                        ->sum('stock_qty');
-
-                    return BigDecimal::of((string) $posted)->isGreaterThanOrEqualTo(BigDecimal::of($poLine->ordered_stock_qty));
-                });
+                $stillAllTerminal = $order->lines()->get()->every(fn (PurchaseOrderLine $poLine): bool => ServiceLineProgress::isComplete($poLine));
                 if (! $stillAllTerminal) {
                     $order->update(['status' => PurchaseOrderStatus::Issued, 'closed_at' => null]);
                 }

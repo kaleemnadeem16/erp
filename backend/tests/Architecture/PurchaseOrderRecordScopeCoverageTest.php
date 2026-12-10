@@ -25,6 +25,9 @@ class PurchaseOrderRecordScopeCoverageTest extends TestCase
     private const SCOPED = [
         'GET api/v1/purchase-orders', 'GET api/v1/purchase-orders/{}', 'PATCH api/v1/purchase-orders/{}', 'POST api/v1/purchase-orders/{}/submit',
         'POST api/v1/purchase-orders/{}/issue', 'POST api/v1/purchase-orders/{}/cancel', 'POST api/v1/purchase-order-lines/{}/short-close',
+        // Supplier service acceptance (ADR 0149): reach judged per exact acceptance duty at HTTP and again under the order lock in the Action.
+        'GET api/v1/purchase-orders/{}/service-acceptance', 'POST api/v1/purchase-orders/{}/service-acceptance/lines/{}/records',
+        'POST api/v1/purchase-orders/{}/service-acceptance/records/{}/decisions',
     ];
 
     private const CREATES = ['POST api/v1/purchase-orders'];

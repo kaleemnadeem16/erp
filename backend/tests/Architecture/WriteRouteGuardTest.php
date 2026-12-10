@@ -24,7 +24,7 @@ use Tests\TestCase;
  */
 class WriteRouteGuardTest extends TestCase
 {
-    private const GATE = '/->can\(|->canAny\(|->authorize\(|Gate::|->hasPermissionTo\(|->hasAnyPermission\(|abort_unless\(|abort_if\(|PartyWriteAccess|JobAccess::(?:may|mayAll|require)\(|SalesAccess::|NumberingAccess|ActionAuthorization::|->require\(|ApprovalGrant|assertMay|app\(QuotationAccess::class\)->(?:queryFor|requireRevision|requireFamily)\(/';
+    private const GATE = '/->can\(|->canAny\(|->authorize\(|Gate::|->hasPermissionTo\(|->hasAnyPermission\(|abort_unless\(|abort_if\(|PartyWriteAccess|JobAccess::(?:may|mayAll|require)\(|ServiceAcceptanceAccess::(?:may|mayAny|requireInTransaction)\(|SalesAccess::|NumberingAccess|ActionAuthorization::|->require\(|ApprovalGrant|assertMay|app\(QuotationAccess::class\)->(?:queryFor|requireRevision|requireFamily)\(/';
 
     /** Routes that need no capability, and why. `METHOD uri`. */
     private const NO_CAPABILITY_NEEDED = [

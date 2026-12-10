@@ -116,12 +116,35 @@ double-count: capacity bounds every record, and a decision's head check bounds e
 5. Hire periods are recorded as a quantity plus an optional from/to period; on/off-hire, minimum
    and idle terms are not modelled yet.
 
-## Screen
+## Screen and API
 
-Purchase-order detail gains a **Service acceptance** section for eligible lines: per line ordered /
-pending / accepted / disputed / rejected / remaining, the records with their effective decision and
-correction history, and *Record performed* / *Decide* sheets shown only to holders of the active
-duty. No money is shown.
+`GET /purchase-orders/{id}/service-acceptance`, `POST …/service-acceptance/lines/{line}/records`,
+`POST …/service-acceptance/records/{record}/decisions` (201 new, 200 exact retry, 404 out of reach,
+409 `REQUEST_KEY_REUSED` / `STALE_DECISION`, 422 other reason codes above).
+
+The purchase-order detail shows a **Service acceptance** section (non-draft orders with eligible
+lines) only to a holder of an acceptance duty, so today it shows to nobody. Forms open inline in the
+section, like the detail's existing cancel and short-close confirmations, rather than in a nested
+sheet: the record is already a sheet and each form is three to five fields.
+
+| Contract element | UI destination | Availability | Status |
+|---|---|---|---|
+| Line quantities (ordered, awaiting, accepted, disputed, rejected, short-closed, open) | Per-line summary | Any duty | Implemented |
+| Records with period, reference, note, recorder | Record list | Any duty | Implemented |
+| Decision and correction history, current vs superseded, reasons | Record history | Any duty | Implemented |
+| Record performed | Inline form per line | `can.record`, open > 0 | Implemented |
+| Decide / correct | Inline form per record | `can.decide` | Implemented; stale refusal keeps the form and reloads |
+| List filters/sorts/columns | — | — | Not applicable: no list endpoint; the section lives on one order |
+| Bulk actions, print, export | — | — | Deliberately deferred: no contract yet |
+
+Browser checks: `service-acceptance.unit.spec.ts` (mocked API, since no real user can hold a
+STAGED duty): hidden without a duty, reader view, keyed record and decide intents, reason
+requirement, stale correction, phone width and accessibility in light and dark.
+
+## Still to deliver before activation
+
+Reviewed holders and a release decision; Job technical evidence and attribution; valuation and
+cost recognition; hire on/off and minimum terms; a demo seeder once a duty can be active.
 
 ## Related
 

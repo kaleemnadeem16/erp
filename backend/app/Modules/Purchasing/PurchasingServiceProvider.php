@@ -17,6 +17,7 @@ use App\Modules\Purchasing\Support\JobSource\PurchasingJobSourceApplicability;
 use App\Modules\Purchasing\Support\PermissionVocabulary;
 use App\Modules\Purchasing\Support\PurchaseOrderApprovalSubject;
 use App\Modules\Purchasing\Support\PurchaseOrderScopeAdapter;
+use App\Modules\Purchasing\Support\ServiceAcceptance\ServiceAcceptanceDutyManifest;
 use App\Support\CompanyLocks\ExistsProbe;
 use App\Support\CompanyLocks\FinancialActivity;
 use App\Support\JobSource\JobSourceFamilies;
@@ -29,6 +30,9 @@ class PurchasingServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // Supplier service acceptance duties ship STAGED (ADR 0149): registers nothing until a separately authorised release marks one ACTIVE.
+        $this->app->singleton(ServiceAcceptanceDutyManifest::class);
+
         $this->app->afterResolving(ResourceScopeAdapters::class, static function (ResourceScopeAdapters $adapters): void {
             $adapters->register(PurchaseOrderScopeAdapter::RESOURCE, new PurchaseOrderScopeAdapter);
         });
@@ -60,6 +64,7 @@ class PurchasingServiceProvider extends ServiceProvider
 
         $this->app->afterResolving(PermissionRegistry::class, static function (PermissionRegistry $registry): void {
             $registry->registerVocabulary('purchasing', PermissionVocabulary::all());
+            app(ServiceAcceptanceDutyManifest::class)->registerWith($registry);
         });
     }
 

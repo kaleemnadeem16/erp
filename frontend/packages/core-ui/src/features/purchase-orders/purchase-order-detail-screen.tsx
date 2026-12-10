@@ -52,6 +52,7 @@ import {
   type PurchaseOrderApproval,
 } from "./purchase-order-approval-section";
 import { PurchaseOrderStatusBadge } from "./purchase-order-columns";
+import { PurchaseOrderServiceAcceptanceSection } from "./purchase-order-service-acceptance-section";
 
 const SITE_ROLE_LABEL: Record<string, string> = {
   ORDER_FROM: "Ordering from",
@@ -360,6 +361,11 @@ export function PurchaseOrderDetailScreen({
         approval={approval}
         isDraft={isDraft}
         maySubmit={maySubmit}
+        onChanged={refetch}
+      />
+      <PurchaseOrderServiceAcceptanceSection
+        orderId={order.id}
+        isDraft={isDraft}
         onChanged={refetch}
       />
       {showIssueConfirmation && isDraft && (

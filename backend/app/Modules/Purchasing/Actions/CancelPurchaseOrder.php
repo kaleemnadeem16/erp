@@ -8,6 +8,7 @@ use App\Exceptions\DomainInvariantException;
 use App\Models\User;
 use App\Modules\Approvals\Actions\InvalidateApprovals;
 use App\Modules\Purchasing\Models\PurchaseOrder;
+use App\Modules\Purchasing\Models\ServicePerformanceRecord;
 use App\Modules\Purchasing\Support\PurchaseOrderAccess;
 use App\Modules\Purchasing\Support\PurchaseOrderApprovalSubject;
 use App\Modules\Purchasing\Support\PurchaseOrderStatus;
@@ -30,6 +31,10 @@ final class CancelPurchaseOrder
             $order = PurchaseOrderAccess::make()->lockForDuty($actor, $order->id, 'purchasing.purchase-order.cancel');
             if (! in_array($order->status, [PurchaseOrderStatus::Draft, PurchaseOrderStatus::Issued], true)) {
                 throw new DomainInvariantException('This purchase order cannot be cancelled.', 'status');
+            }
+            // Recorded supplier service is history the order must keep (ADR 0149): end the unperformed rest by short-closing its lines instead.
+            if (ServicePerformanceRecord::query()->where('purchase_order_id', $order->id)->exists()) {
+                throw new DomainInvariantException('Supplier service has been recorded on this order, so it cannot be cancelled. Short-close the lines that will not be performed instead.', 'status', 'SERVICE_PERFORMANCE_RECORDED');
             }
             $this->invalidateApprovals->forSubject(PurchaseOrderApprovalSubject::CODE, $order->id, 'The order was cancelled.');
             $order->update(['status' => PurchaseOrderStatus::Cancelled, 'cancelled_at' => now(), 'cancellation_reason' => $reason]);

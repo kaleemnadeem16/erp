@@ -8,9 +8,11 @@ use App\Exceptions\DomainInvariantException;
 use App\Models\User;
 use App\Modules\Purchasing\Models\GoodsReceiptLine;
 use App\Modules\Purchasing\Models\PurchaseOrderLine;
+use App\Modules\Purchasing\Models\ServicePerformanceRecord;
 use App\Modules\Purchasing\Support\GoodsReceiptStatus;
 use App\Modules\Purchasing\Support\PurchaseOrderAccess;
 use App\Modules\Purchasing\Support\PurchaseOrderStatus;
+use App\Modules\Purchasing\Support\ServiceAcceptance\ServiceLineProgress;
 use App\Support\Scope\DecisionActor;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -36,18 +38,22 @@ final class ShortClosePurchaseOrderLine
             if ($order->status !== PurchaseOrderStatus::Issued) {
                 throw new DomainInvariantException('Only an issued purchase-order line can be short-closed.', 'status');
             }
-            $received = $this->effectiveReceived($line);
-            $remaining = BigDecimal::of($line->ordered_stock_qty)->minus($received);
+            if (ServicePerformanceRecord::query()->where('purchase_order_line_id', $line->id)->exists()) {
+                // A service line (ADR 0149): only what was never performed may be closed, and nothing may still await a decision or be in dispute.
+                $service = ServiceLineProgress::of($line);
+                if ($service['pending']->isPositive() || $service['disputed']->isPositive()) {
+                    throw new DomainInvariantException('Decide the recorded service on this line, including any dispute, before short-closing it.', 'status', 'SERVICE_DECISION_OPEN');
+                }
+                $remaining = BigDecimal::of($line->ordered_stock_qty)->minus($service['accepted']);
+            } else {
+                $remaining = BigDecimal::of($line->ordered_stock_qty)->minus($this->effectiveReceived($line));
+            }
             if (! $remaining->isGreaterThan(0)) {
                 throw new DomainInvariantException('A fully received PO line cannot be short-closed.', 'status');
             }
             $line->update(['short_closed_stock_qty' => (string) $remaining]);
 
-            $hasOpenLines = $order->lines()->get()->contains(function (PurchaseOrderLine $orderLine): bool {
-                $terminalQty = BigDecimal::of($orderLine->short_closed_stock_qty)->plus($this->effectiveReceived($orderLine));
-
-                return $terminalQty->isLessThan(BigDecimal::of($orderLine->ordered_stock_qty));
-            });
+            $hasOpenLines = $order->lines()->get()->contains(fn (PurchaseOrderLine $orderLine): bool => ! ServiceLineProgress::isComplete($orderLine));
             if (! $hasOpenLines) {
                 $order->update(['status' => PurchaseOrderStatus::Closed, 'closed_at' => now()]);
             }
