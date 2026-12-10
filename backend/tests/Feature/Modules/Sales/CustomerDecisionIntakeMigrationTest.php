@@ -45,7 +45,7 @@ class CustomerDecisionIntakeMigrationTest extends TestCase
     }
 
     /**
-     * The later gated slices that reference the intake storage, in the order they were applied (acceptance, then the handover that references an acceptance). They roll back in reverse
+     * The later gated slices that reference the intake storage, in the order they were applied (acceptance, then the handover that references an acceptance, then the Job storage down to labour cost). They roll back in reverse
      * before the intake can, and apply again after it.
      *
      * @return list<object>
@@ -59,6 +59,7 @@ class CustomerDecisionIntakeMigrationTest extends TestCase
             require base_path('database/migrations/2026_12_13_200000_create_job_receiver_foundation.php'),
             require base_path('database/migrations/2026_12_14_100000_create_job_completion_closeout.php'),
             require base_path('database/migrations/2026_12_14_200000_create_service_fulfilment_receipts.php'),
+            require base_path('database/migrations/2026_12_19_100000_create_job_labour_costs.php'),
         ];
     }
 
