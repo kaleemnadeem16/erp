@@ -18,10 +18,16 @@ final class RecogniseJobLabourCost
 {
     public function __construct(private readonly JobLabourOperation $operation) {}
 
+    /** @return list<string> */
+    public static function duties(): array
+    {
+        return ['job.labour.recognise'];
+    }
+
     public function execute(User $actor, int $jobId, int $sourceId, int $expectedRevisionNo, string $revisionFingerprint, string $requestKey, string $commandIdentity): JobLabourOutcome
     {
         $intent = JobLabourIntent::recognise($jobId, $commandIdentity, $sourceId, $expectedRevisionNo, $revisionFingerprint);
 
-        return $this->operation->run($actor, ['job.labour.recognise'], $intent, $requestKey);
+        return $this->operation->run($actor, self::duties(), $intent, $requestKey);
     }
 }

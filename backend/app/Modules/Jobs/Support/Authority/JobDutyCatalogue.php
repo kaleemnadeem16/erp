@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Jobs\Support\Authority;
 
 /**
- * The 23 Jobs duties proposed by Task F (docs/phases/phase-5-task-f-jobs-access-plan.md), exactly and in that order. The four SP5a labour duties
- * (record, amount.declare, recognise, correct) are STAGED: their guarded Actions exist. Every other duty is SPECIFIED. None is ACTIVE, and nothing here is registered or granted. A duty moves to STAGED only in the change that
+ * The 23 Jobs duties proposed by Task F (docs/phases/phase-5-task-f-jobs-access-plan.md), exactly and in that order. The five SP5a duties
+ * (labour record, amount.declare, recognise, correct and cost.view) are STAGED: their guarded Actions and read exist. Every other duty is SPECIFIED. None is ACTIVE, and nothing here is registered or granted. A duty moves to STAGED only in the change that
  * delivers its consumer, and to ACTIVE only after the strict no-automatic-growth, holder and staging gates — never by editing a flag alone.
  */
 final class JobDutyCatalogue
@@ -37,7 +37,7 @@ final class JobDutyCatalogue
             $staged('job.labour.recognise', 'Recognise an exact supported labour revision and allocate once', 'Exact revision', 'Method, review and evidence policy; not implied by record'),
             $specified('job.labour.rate.adopt', 'Adopt and pin a supported actual class-rate basis', 'Pinned rate basis', 'Later usage/rate adapter; no live-master recost'),
             $staged('job.labour.correct', 'Governed correction of original or effective labour quantity, value or scope', 'Old and new scope', 'Mandatory dependent effects'),
-            $specified('job.cost.view', 'Current-authorised cost projection with certainty and coverage', 'Cost with certainty and coverage', 'Real source/report consistency and independent source fields'),
+            $staged('job.cost.view', 'Current-authorised cost projection with certainty and coverage', 'Cost with certainty and coverage', 'Real source/report consistency and independent source fields'),
             $specified('job.cost.coverage.declare', 'Scoped accountable completeness declaration', 'Coverage declaration', 'Supported inventory; no known omission or dispute; no automatic confirmation'),
             $specified('job.cost.coverage.reconcile', 'Authoritative source-backed coverage reconciliation', 'Reconciliation evidence', 'Actual complete writer and source inventory'),
             $specified('job.cost.export', 'Export exactly the permitted cost projection', 'Exactly the permitted projection', 'job.cost.view also required; independent files/download/retention adapter if applicable'),

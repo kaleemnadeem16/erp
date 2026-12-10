@@ -506,10 +506,10 @@ class ReleasedServiceReceiverTest extends TestCase
 
     public function test_there_is_no_public_way_to_create_a_job(): void
     {
-        // Only the seven approved command POSTs may write; creation and arbitrary state writes stay forbidden.
+        // Only the seven lifecycle and three labour cost command POSTs may write; creation and arbitrary state writes stay forbidden.
         $writes = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with($r->uri(), 'api/v1/jobs'))
             ->flatMap(fn ($r) => array_map(fn ($method) => $method.' '.$r->uri(), array_diff($r->methods(), ['GET', 'HEAD'])))->values()->all();
-        $this->assertEqualsCanonicalizing(['POST api/v1/jobs/{job}/assign', 'POST api/v1/jobs/{job}/start', 'POST api/v1/jobs/{job}/holds', 'POST api/v1/jobs/{job}/resolve-hold', 'POST api/v1/jobs/{job}/complete', 'POST api/v1/jobs/{job}/closeout-assessments', 'POST api/v1/jobs/{job}/close'], $writes);
+        $this->assertEqualsCanonicalizing(['POST api/v1/jobs/{job}/assign', 'POST api/v1/jobs/{job}/start', 'POST api/v1/jobs/{job}/holds', 'POST api/v1/jobs/{job}/resolve-hold', 'POST api/v1/jobs/{job}/complete', 'POST api/v1/jobs/{job}/closeout-assessments', 'POST api/v1/jobs/{job}/close', 'POST api/v1/jobs/{job}/labour-costs', 'POST api/v1/jobs/{job}/labour-costs/{source}/recognise', 'POST api/v1/jobs/{job}/labour-costs/{source}/corrections'], $writes);
         $shipped = new PermissionRegistry(app(PermissionRegistrar::class));
         JobDutyManifest::shipped()->registerWith($shipped);
         $this->assertSame([], array_values(array_filter($shipped->all(), fn ($p) => str_starts_with($p, 'job.'))));

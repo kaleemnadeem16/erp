@@ -108,3 +108,4 @@ export * from "./generated/job-read/job-read";
 export * from "./generated/job-command/job-command";
 export * from "./generated/handover-release/handover-release";
 export * from "./generated/job-assignment-lookup/job-assignment-lookup";
+export * from "./generated/job-labour-cost/job-labour-cost";

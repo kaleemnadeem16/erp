@@ -18,6 +18,12 @@ final class RecordJobLabourCost
 {
     public function __construct(private readonly JobLabourOperation $operation) {}
 
+    /** @return list<string> */
+    public static function duties(bool $recognise): array
+    {
+        return ['job.labour.record', 'job.labour.amount.declare', ...($recognise ? ['job.labour.recognise'] : [])];
+    }
+
     public function execute(
         User $actor,
         int $jobId,
@@ -32,8 +38,7 @@ final class RecordJobLabourCost
         bool $recognise = false,
     ): JobLabourOutcome {
         $intent = JobLabourIntent::record($jobId, $commandIdentity, $amount, $currency, $occurredFrom, $occurredTo, $basis, $sourceReference, $recognise);
-        $duties = ['job.labour.record', 'job.labour.amount.declare', ...($recognise ? ['job.labour.recognise'] : [])];
 
-        return $this->operation->run($actor, $duties, $intent, $requestKey);
+        return $this->operation->run($actor, self::duties($recognise), $intent, $requestKey);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Jobs\Http\Controllers\Api\V1\JobAssignmentLookupController;
 use App\Modules\Jobs\Http\Controllers\Api\V1\JobCommandController;
+use App\Modules\Jobs\Http\Controllers\Api\V1\JobLabourCostController;
 use App\Modules\Jobs\Http\Controllers\Api\V1\JobReadController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,4 +22,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('jobs/{job}/operation-context', [JobCommandController::class, 'jobsOperationContext'])->whereNumber('job')->name('jobsOperationContext');
     Route::get('jobs/{job}/completion-attestation-context', [JobCommandController::class, 'jobsCompletionAttestationContext'])->whereNumber('job')->name('jobsCompletionAttestationContext');
     Route::get('jobs/{job}/eligible-assignees', [JobAssignmentLookupController::class, 'jobsEligibleAssignees'])->whereNumber('job')->name('jobsEligibleAssignees');
+    Route::get('jobs/{job}/labour-costs', [JobLabourCostController::class, 'jobsLabourCosts'])->whereNumber('job')->name('jobsLabourCosts');
+    Route::post('jobs/{job}/labour-costs', [JobLabourCostController::class, 'jobsRecordLabourCost'])->whereNumber('job')->name('jobsRecordLabourCost');
+    Route::post('jobs/{job}/labour-costs/{source}/recognise', [JobLabourCostController::class, 'jobsRecogniseLabourCost'])->whereNumber(['job', 'source'])->name('jobsRecogniseLabourCost');
+    Route::post('jobs/{job}/labour-costs/{source}/corrections', [JobLabourCostController::class, 'jobsCorrectLabourCost'])->whereNumber(['job', 'source'])->name('jobsCorrectLabourCost');
 });

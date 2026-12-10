@@ -12,6 +12,7 @@ class ControllerActionBoundaryTest extends TestCase
     {
         return [
             'job commands' => ['app/Modules/Jobs/Http/Controllers/Api/V1/JobCommandController.php'],
+            'job labour costs' => ['app/Modules/Jobs/Http/Controllers/Api/V1/JobLabourCostController.php'],
             'categories' => ['app/Modules/Inventory/Http/Controllers/Api/V1/CategoryController.php'],
             'items' => ['app/Modules/Inventory/Http/Controllers/Api/V1/ItemController.php'],
             'parties' => ['app/Modules/Parties/Http/Controllers/Api/V1/PartyController.php'],

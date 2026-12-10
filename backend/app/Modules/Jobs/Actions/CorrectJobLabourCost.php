@@ -18,6 +18,12 @@ final class CorrectJobLabourCost
 {
     public function __construct(private readonly JobLabourOperation $operation) {}
 
+    /** @return list<string> */
+    public static function duties(string $kind, bool $recognise): array
+    {
+        return ['job.labour.correct', ...($kind === 'CORRECT' ? ['job.labour.amount.declare'] : []), ...($recognise ? ['job.labour.recognise'] : [])];
+    }
+
     /** @param  array{amount: string, currency: string, occurred_from: string, occurred_to: string, basis: string, source_reference: ?string}|null  $money  null for a VOID */
     public function execute(
         User $actor,
@@ -33,8 +39,7 @@ final class CorrectJobLabourCost
         bool $recognise = false,
     ): JobLabourOutcome {
         $intent = JobLabourIntent::correct($jobId, $commandIdentity, $sourceId, $kind, $reason, $money, $expectedRevisionNo, $revisionFingerprint, $recognise);
-        $duties = ['job.labour.correct', ...($kind === 'CORRECT' ? ['job.labour.amount.declare'] : []), ...($recognise ? ['job.labour.recognise'] : [])];
 
-        return $this->operation->run($actor, $duties, $intent, $requestKey);
+        return $this->operation->run($actor, self::duties($kind, $recognise), $intent, $requestKey);
     }
 }

@@ -4,6 +4,7 @@ namespace Tests\Architecture;
 
 use App\Modules\Jobs\Actions\StartJob;
 use App\Modules\Jobs\Support\JobAccess;
+use App\Modules\Jobs\Support\Labour\JobLabourOperation;
 use App\Modules\Jobs\Support\Lifecycle\JobLifecycleOperation;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Routing\Route;
@@ -108,10 +109,10 @@ class WriteRouteGuardTest extends TestCase
             $lifecycleDependency = false;
             foreach ($constructor?->getParameters() ?? [] as $parameter) {
                 $type = $parameter->getType();
-                if ($type instanceof ReflectionNamedType && $type->getName() === JobLifecycleOperation::class) {
+                if ($type instanceof ReflectionNamedType && in_array($type->getName(), [JobLifecycleOperation::class, JobLabourOperation::class], true)) {
                     $lifecycleDependency = true;
                 }
-                if ($type instanceof ReflectionNamedType && $type->getName() === JobLifecycleOperation::class && preg_match('/\$this->'.preg_quote($parameter->getName(), '/').'->run\s*\(/', $source)) {
+                if ($type instanceof ReflectionNamedType && in_array($type->getName(), [JobLifecycleOperation::class, JobLabourOperation::class], true) && preg_match('/\$this->'.preg_quote($parameter->getName(), '/').'->run\s*\(/', $source)) {
                     return (bool) preg_match(self::GATE, $this->methodSource(new ReflectionMethod($type->getName(), 'run')));
                 }
             }
