@@ -9,6 +9,7 @@ use App\Modules\Jobs\Models\JobCloseoutAssessment;
 use App\Modules\Jobs\Models\ServiceJob;
 use App\Modules\Jobs\Support\Execution\JobExecutionContextVerifier;
 use App\Modules\Jobs\Support\JobAccess;
+use App\Modules\Jobs\Support\Labour\JobLabourOperation;
 use App\Modules\Jobs\Support\Lifecycle\JobCloseoutBlockers;
 use App\Modules\Jobs\Support\Lifecycle\JobCloseoutOutcome;
 use App\Modules\Jobs\Support\Lifecycle\JobLifecycleOperation;
@@ -96,6 +97,7 @@ final class AssessJobCloseout
         $assessment = JobCloseoutAssessment::query()->create([
             'job_id' => $locked->id, 'actor_id' => $actor->id, 'request_key' => $requestKey, 'intent_hash' => $hash, 'at_generation' => $locked->generation,
             'status' => $blockers === [] ? 'READY' : 'BLOCKED', 'blockers' => $blockers, 'source_pin' => $this->blockers->pin($context),
+            'cost_sequence' => JobLabourOperation::costSequence($locked->id),
         ])->refresh();
 
         return $this->outcome($assessment, false);

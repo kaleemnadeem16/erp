@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property int $closed_by
  * @property Carbon|null $occurred_at
  * @property string $occurrence_precision
+ * @property int|null $cost_sequence the Job cost generation observed at close (0 = no labour cost)
  * @property Carbon $recorded_at
  */
 class JobCloseout extends Model

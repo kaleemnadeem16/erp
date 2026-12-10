@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $status
  * @property list<string> $blockers
  * @property string|null $source_pin
+ * @property int|null $cost_sequence the Job cost generation observed (0 = no labour cost yet)
  * @property Carbon $recorded_at
  */
 class JobCloseoutAssessment extends Model

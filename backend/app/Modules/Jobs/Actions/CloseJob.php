@@ -9,6 +9,7 @@ use App\Modules\Jobs\Models\JobCloseout;
 use App\Modules\Jobs\Models\JobCloseoutAssessment;
 use App\Modules\Jobs\Models\JobEvent;
 use App\Modules\Jobs\Support\Execution\JobExecutionContext;
+use App\Modules\Jobs\Support\Labour\JobLabourOperation;
 use App\Modules\Jobs\Support\Lifecycle\JobCloseoutBlockers;
 use App\Modules\Jobs\Support\Lifecycle\JobLifecycleIntent;
 use App\Modules\Jobs\Support\Lifecycle\JobLifecycleOperation;
@@ -61,7 +62,7 @@ final class CloseJob
             function (JobEvent $event, JobSnapshot $snapshot) use ($assessmentId, $statement, $actor, $occurredAt, $occurrencePrecision): void {
                 JobCloseout::query()->create([
                     'job_id' => $snapshot->job->id, 'event_id' => $event->id, 'assessment_id' => $assessmentId, 'statement' => $statement, 'closed_by' => $actor->id,
-                    'occurred_at' => $occurredAt, 'occurrence_precision' => $occurrencePrecision,
+                    'occurred_at' => $occurredAt, 'occurrence_precision' => $occurrencePrecision, 'cost_sequence' => JobLabourOperation::costSequence($snapshot->job->id),
                 ]);
             },
         );

@@ -535,8 +535,8 @@ class JobLifecycleFoundationTest extends TestCase
     {
         $uris = collect(Route::getRoutes()->getRoutes())->map(fn ($r) => $r->uri());
         $this->assertEqualsCanonicalizing(['api/v1/jobs', 'api/v1/jobs/{job}', 'api/v1/jobs/{job}/history', 'api/v1/jobs/{job}/assign', 'api/v1/jobs/{job}/start', 'api/v1/jobs/{job}/holds', 'api/v1/jobs/{job}/resolve-hold', 'api/v1/jobs/{job}/complete', 'api/v1/jobs/{job}/closeout-assessments', 'api/v1/jobs/{job}/close', 'api/v1/jobs/{job}/operation-context', 'api/v1/jobs/{job}/eligible-assignees', 'api/v1/jobs/{job}/completion-attestation-context'], $uris->filter(fn ($u) => preg_match('#^api/v1/(service-)?jobs#', $u) === 1)->values()->all());
-        // The four lifecycle Actions (issue #62) and the Batch 1 receiver are the only Actions: internal, SPECIFIED-duty-guarded, with no route; nothing else may appear here.
-        $this->assertSame([], array_values(array_diff(array_map('basename', glob(base_path('app/Modules/Jobs/Actions/*.php')) ?: []), ['AssessJobCloseout.php', 'AssignJobResponsibility.php', 'CloseJob.php', 'CompleteJob.php', 'PlaceJobHold.php', 'ReceiveReleasedService.php', 'ResolveJobHold.php', 'StartJob.php'])));
+        // The lifecycle Actions (issue #62), the Batch 1 receiver and the SP5a labour Actions (STAGED duties, no route yet) are the only Actions; nothing else may appear here.
+        $this->assertSame([], array_values(array_diff(array_map('basename', glob(base_path('app/Modules/Jobs/Actions/*.php')) ?: []), ['AssessJobCloseout.php', 'AssignJobResponsibility.php', 'CloseJob.php', 'CompleteJob.php', 'CorrectJobLabourCost.php', 'PlaceJobHold.php', 'ReceiveReleasedService.php', 'RecogniseJobLabourCost.php', 'RecordJobLabourCost.php', 'ResolveJobHold.php', 'StartJob.php'])));
         $this->assertFileExists(base_path('app/Modules/Jobs/routes.php'));
         foreach (glob(base_path('app/Modules/Jobs/Models/*.php')) ?: [] as $file) {
             $this->assertDoesNotMatchRegularExpression('/function\s+(?!casts)\w+\s*\(/', (string) file_get_contents($file), basename($file).' declares no behaviour');

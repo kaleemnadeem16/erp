@@ -2,7 +2,7 @@
 
 # SP5a — internal direct labour cost on a Job: physical design
 
-2026-12-10 · PROPOSED physical design for review before code. Governing contracts: ADR 0146
+2026-12-10 · Physical design, reviewed; owner approved building it and accepted all three recommendations (see [Owner decisions](#owner-decisions-2026-12-10)). Slices S1–S2 are built ([as built](../domain/job-labour-costs.md)); S3–S4 are not. Governing contracts: ADR 0146
 ([labour](../domain/job-labour-recognition.md)), 0147 ([coverage](../domain/job-cost-coverage.md)),
 0150 ([costing](../domain/job-unified-costing.md)), 0151 ([closeout](../domain/job-closeout-reconciliation.md)),
 [readiness](phase-5-implementation-readiness.md) row SP5a. No decision is reopened. No code,
@@ -172,15 +172,17 @@ the then-current migrations (another agent is adding Purchasing migrations).
 | S3 API + read | `Http/Requests/{RecordJobLabourCostRequest,RecogniseJobLabourCostRequest,CorrectJobLabourCostRequest,ListJobLabourCostsRequest}.php`; `Http/Controllers/Api/V1/JobLabourCostController.php`; `Http/Resources/{JobLabourCostResource,JobLabourCostCommandResource}.php`; `Queries/ReadJobLabourCosts.php`; `routes.php`; regenerated `frontend/packages/core-api`; tests `JobLabourApiTest`, `JobLabourApiSecurityTest` plus route/permission ratchets |
 | S4 UI | `frontend/packages/core-ui/src/features/jobs/{job-labour-cost-section,job-labour-cost-sheet,use-job-labour-costs}.tsx`; `job-detail-screen.tsx`; `frontend/apps/e2e/tests/job-labour-cost.unit.spec.ts`; journey note in `docs/journeys/execute-a-job.md` |
 
-## Questions for the owner
+## Owner decisions (2026-12-10)
 
-1. **Labour before the Job is started?** Recommendation: no. Recording opens at START; cost
-   incurred earlier is recorded once the Job starts, with its true earlier dates.
-2. **Does a recorded-but-unrecognised entry block closing?** Recommendation: yes
-   (`LABOUR_PENDING`), so a Job is never closed with a known cost left in limbo.
-3. **Approval before recognition?** Recommendation: none for SP5a. The separate recognise
-   permission is the control; configurable approval (POLICY/REQUIRED) is a later slice and is
-   refused, not ignored, until then.
+The owner approved building SP5a and accepted all three recommendations:
+
+1. **Labour before the Job is started? No.** Recording opens at START; cost incurred earlier is
+   recorded once the Job starts, with its true earlier dates.
+2. **Does a recorded-but-unrecognised entry block closing? Yes** (`LABOUR_PENDING`), so a Job is
+   never closed with a known cost left in limbo.
+3. **Approval before recognition? None for SP5a.** The separate recognise permission is the
+   control; configurable approval (POLICY/REQUIRED) is a later slice and is refused, not ignored,
+   until then.
 
 ## Related
 

@@ -6,6 +6,7 @@ namespace App\Modules\Jobs\Support\Lifecycle;
 
 use App\Modules\Jobs\Models\JobCompletion;
 use App\Modules\Jobs\Support\Execution\JobExecutionContext;
+use App\Modules\Jobs\Support\Labour\JobLabourOperation;
 use App\Modules\Sales\Support\Handover\Release\FulfilmentState;
 use App\Modules\Sales\Support\Handover\Release\ServiceFulfilmentRecorder;
 
@@ -31,6 +32,9 @@ final class JobCloseoutBlockers
 
     /** The Sales fulfilment receipt no longer agrees with the Job's completion or the agreed work it was released with. */
     public const FULFILMENT_MISMATCH = 'FULFILMENT_MISMATCH';
+
+    /** A labour cost entry is recorded but its latest version is not recognised: a known cost left open. No amount or count is given (a close-only actor learns nothing about cost). */
+    public const LABOUR_PENDING = 'LABOUR_PENDING';
 
     public function __construct(private readonly ServiceFulfilmentRecorder $fulfilment) {}
 
@@ -61,6 +65,9 @@ final class JobCloseoutBlockers
         }
         if (! $context->commandReady) {
             $blockers[] = self::SOURCE_NOT_READY;
+        }
+        if (JobLabourOperation::hasPending($snapshot->job->id)) {
+            $blockers[] = self::LABOUR_PENDING;
         }
         sort($blockers);
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Jobs;
 
 use App\Modules\Jobs\Actions\ReceiveReleasedService;
+use App\Modules\Jobs\Models\JobLabourRevision;
 use App\Modules\Jobs\Numbering\JobNumbering;
 use App\Modules\Jobs\Support\Authority\JobDutyManifest;
 use App\Modules\Jobs\Support\Execution\JobExecutionContextVerifier;
@@ -13,8 +14,11 @@ use App\Modules\Numbering\Support\NumberingRegistry;
 use App\Modules\Sales\Support\Handover\Release\JobSalesOrigin;
 use App\Modules\Sales\Support\Handover\Release\ReleasedServiceReceiver;
 use App\Modules\Sales\Support\Handover\Release\SalesJobExecutionContextVerifier;
+use App\Support\CompanyLocks\ExistsProbe;
+use App\Support\CompanyLocks\FinancialActivity;
 use App\Support\PermissionRegistry;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -39,6 +43,10 @@ class JobsServiceProvider extends ServiceProvider
         $this->app->bind(ReleasedServiceReceiver::class, ReceiveReleasedService::class);
         $this->app->afterResolving(NumberingRegistry::class, static function (NumberingRegistry $registry): void {
             $registry->register(new JobNumbering);
+        });
+        // Recorded labour cost (any revision carrying money) is a base-currency amount, so it locks the company's base currency (invariant 10).
+        $this->app->afterResolving(FinancialActivity::class, static function (FinancialActivity $activity): void {
+            $activity->register(new ExistsProbe('job labour costs', fn (): bool => Schema::hasTable('job_labour_revisions') && JobLabourRevision::query()->where('kind', '<>', 'VOID')->exists()));
         });
         // Registers (and strictly excludes from automatic growth) only duties that are ACTIVE; none is, so this is a no-op today.
         $this->app->afterResolving(PermissionRegistry::class, function (PermissionRegistry $registry): void {

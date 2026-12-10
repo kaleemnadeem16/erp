@@ -10,7 +10,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 /**
- * J-AU0 — the Jobs duty catalogue and manifest as pure data: the 23 names of Task F exactly, every one SPECIFIED, none STAGED or ACTIVE, nothing automatically
+ * J-AU0 — the Jobs duty catalogue and manifest as pure data: the 23 names of Task F exactly, the four SP5a labour duties STAGED and the rest SPECIFIED, none ACTIVE, nothing automatically
  * grantable, and a manifest that fails closed for any name it does not list as ACTIVE (docs/phases/phase-5-task-f-jobs-access-plan.md; JF01).
  */
 class JobDutyManifestTest extends TestCase
@@ -26,15 +26,17 @@ class JobDutyManifestTest extends TestCase
         return new JobDuty($name, $status, 'op', 'projection', 'gate');
     }
 
-    public function test_the_catalogue_is_exactly_the_23_proposed_names_in_order_and_all_are_specified(): void
+    private const STAGED = ['job.labour.record', 'job.labour.amount.declare', 'job.labour.recognise', 'job.labour.correct'];
+
+    public function test_the_catalogue_is_exactly_the_23_proposed_names_in_order_and_only_the_sp5a_labour_duties_are_staged(): void
     {
         $manifest = JobDutyManifest::shipped();
         $names = array_map(fn (JobDuty $duty): string => $duty->name, $manifest->all());
 
         $this->assertSame(self::NAMES, $names);
         $this->assertCount(23, $names);
-        $this->assertCount(23, $manifest->withStatus(JobDutyStatus::Specified));
-        $this->assertSame([], $manifest->withStatus(JobDutyStatus::Staged), 'no guarded Jobs consumer exists, so nothing is staged');
+        $this->assertCount(19, $manifest->withStatus(JobDutyStatus::Specified));
+        $this->assertSame(self::STAGED, array_map(fn (JobDuty $duty): string => $duty->name, $manifest->withStatus(JobDutyStatus::Staged)), 'only the labour duties with delivered Actions are staged');
         $this->assertSame([], $manifest->withStatus(JobDutyStatus::Active));
         $this->assertSame([], $manifest->activeNames());
         foreach ($manifest->all() as $duty) {

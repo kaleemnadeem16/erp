@@ -183,6 +183,8 @@ package, payroll/Finance posting, generic crew system or independent renderer is
 
 ## Related
 
+- [SP5a labour costs as built](job-labour-costs.md) (DIRECT_AMOUNT storage and Actions, inactive)
+
 - [0146](../decisions/0146-recognise-flexible-labour-evidence-without-fabricating-usage.md)
 - [Lifecycle](job-execution-lifecycle.md) · [Phase5](../phases/phase-5-job-execution.md)
 - [Coverage proposal](../phases/phase-5-cost-coverage-review.md) · [Materials](../phases/phase-5-material-flow-research.md)

@@ -261,8 +261,8 @@ class JobsFoundationTest extends TestCase
             ], '', $code) : $code;
             $this->assertDoesNotMatchRegularExpression('/->can\(|authorize\(|Gate::|Route::|registerVocabulary|Receive[A-Z]\w*|["\']jobs?\.\w+["\']/', $code, basename($file).' must not guard, route or register anything');
         }
-        // The four lifecycle Actions (issue #62) and the Batch 1 receiver are the only Actions: internal, SPECIFIED-duty-guarded, with no route; nothing else may appear here.
-        $this->assertSame([], array_values(array_diff(array_map('basename', glob(base_path('app/Modules/Jobs/Actions/*.php')) ?: []), ['AssessJobCloseout.php', 'AssignJobResponsibility.php', 'CloseJob.php', 'CompleteJob.php', 'PlaceJobHold.php', 'ReceiveReleasedService.php', 'ResolveJobHold.php', 'StartJob.php'])));
+        // The lifecycle Actions (issue #62), the Batch 1 receiver and the SP5a labour Actions (STAGED duties, no route yet) are the only Actions; nothing else may appear here.
+        $this->assertSame([], array_values(array_diff(array_map('basename', glob(base_path('app/Modules/Jobs/Actions/*.php')) ?: []), ['AssessJobCloseout.php', 'AssignJobResponsibility.php', 'CloseJob.php', 'CompleteJob.php', 'CorrectJobLabourCost.php', 'PlaceJobHold.php', 'ReceiveReleasedService.php', 'RecogniseJobLabourCost.php', 'RecordJobLabourCost.php', 'ResolveJobHold.php', 'StartJob.php'])));
         $this->assertFileExists(base_path('app/Modules/Jobs/routes.php'));
     }
 

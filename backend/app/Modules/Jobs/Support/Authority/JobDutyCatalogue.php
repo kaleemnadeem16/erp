@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Jobs\Support\Authority;
 
 /**
- * The 23 Jobs duties proposed by Task F (docs/phases/phase-5-task-f-jobs-access-plan.md), exactly and in that order. All are SPECIFIED: no guarded Jobs consumer
- * exists, so none is STAGED and none is ACTIVE, and nothing here is registered, granted or enforced by an Action. A duty moves to STAGED only in the change that
+ * The 23 Jobs duties proposed by Task F (docs/phases/phase-5-task-f-jobs-access-plan.md), exactly and in that order. The four SP5a labour duties
+ * (record, amount.declare, recognise, correct) are STAGED: their guarded Actions exist. Every other duty is SPECIFIED. None is ACTIVE, and nothing here is registered or granted. A duty moves to STAGED only in the change that
  * delivers its consumer, and to ACTIVE only after the strict no-automatic-growth, holder and staging gates — never by editing a flag alone.
  */
 final class JobDutyCatalogue
@@ -14,6 +14,7 @@ final class JobDutyCatalogue
     /** @return list<JobDuty> */
     public static function all(): array
     {
+        $staged = static fn (string $name, string $operation, string $projection, string $gate): JobDuty => new JobDuty($name, JobDutyStatus::Staged, $operation, $projection, $gate);
         $specified = static fn (string $name, string $operation, string $projection, string $gate): JobDuty => new JobDuty($name, JobDutyStatus::Specified, $operation, $projection, $gate);
 
         return [
@@ -31,11 +32,11 @@ final class JobDutyCatalogue
             $specified('job.history.record', 'Capture a truthful late or held report with its original context', 'Original context only', 'No recognition or fulfilment inference'),
             $specified('job.history.review', 'Classify a historical or held report', 'Legitimate evidence access only', 'No automatic financial or source posting'),
             $specified('job.history.correct', 'Apply a supported operational historical correction lineage', 'Correction lineage', 'Independent source correction authority where effects require it'),
-            $specified('job.labour.record', 'Record optional supported internal labour evidence', 'Authorised input only', 'J2 method/context and own/on-behalf policy'),
-            $specified('job.labour.amount.declare', 'Declare accountable direct incurred internal labour', 'Declaration only', 'labour.record also required for recording; no external/procurement bypass'),
-            $specified('job.labour.recognise', 'Recognise an exact supported labour revision and allocate once', 'Exact revision', 'Method, review and evidence policy; not implied by record'),
+            $staged('job.labour.record', 'Record optional supported internal labour evidence', 'Authorised input only', 'J2 method/context and own/on-behalf policy'),
+            $staged('job.labour.amount.declare', 'Declare accountable direct incurred internal labour', 'Declaration only', 'labour.record also required for recording; no external/procurement bypass'),
+            $staged('job.labour.recognise', 'Recognise an exact supported labour revision and allocate once', 'Exact revision', 'Method, review and evidence policy; not implied by record'),
             $specified('job.labour.rate.adopt', 'Adopt and pin a supported actual class-rate basis', 'Pinned rate basis', 'Later usage/rate adapter; no live-master recost'),
-            $specified('job.labour.correct', 'Governed correction of original or effective labour quantity, value or scope', 'Old and new scope', 'Mandatory dependent effects'),
+            $staged('job.labour.correct', 'Governed correction of original or effective labour quantity, value or scope', 'Old and new scope', 'Mandatory dependent effects'),
             $specified('job.cost.view', 'Current-authorised cost projection with certainty and coverage', 'Cost with certainty and coverage', 'Real source/report consistency and independent source fields'),
             $specified('job.cost.coverage.declare', 'Scoped accountable completeness declaration', 'Coverage declaration', 'Supported inventory; no known omission or dispute; no automatic confirmation'),
             $specified('job.cost.coverage.reconcile', 'Authoritative source-backed coverage reconciliation', 'Reconciliation evidence', 'Actual complete writer and source inventory'),
