@@ -144,5 +144,6 @@ J1 implementation can proceed independently of all J2 slices once its own gates 
 ## Related
 
 - [J2 coverage/reporting and acceptance matrix](phase-5-task-c-j2-reporting.md)
+- [SP5a physical design (internal direct labour)](phase-5-sp5a-labour-physical-design.md)
 - [Planning overview](phase-5-job-execution.md) · [Labour](../domain/job-labour-recognition.md)
 - [External costs](../domain/job-external-cost-attribution.md) · [Domain integrity](../architecture/domain-integrity.md)
