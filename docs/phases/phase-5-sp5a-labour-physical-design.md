@@ -2,7 +2,7 @@
 
 # SP5a — internal direct labour cost on a Job: physical design
 
-2026-12-10 · Physical design, reviewed; owner approved building it and accepted all three recommendations (see [Owner decisions](#owner-decisions-2026-12-10)). Slices S1–S2 are built ([as built](../domain/job-labour-costs.md)); S3–S4 are not. Governing contracts: ADR 0146
+2026-12-10 · Physical design, reviewed; owner approved building it and accepted all three recommendations (see [Owner decisions](#owner-decisions-2026-12-10)). Slices S1–S4 are built, duties STAGED ([as built](../domain/job-labour-costs.md)). Governing contracts: ADR 0146
 ([labour](../domain/job-labour-recognition.md)), 0147 ([coverage](../domain/job-cost-coverage.md)),
 0150 ([costing](../domain/job-unified-costing.md)), 0151 ([closeout](../domain/job-closeout-reconciliation.md)),
 [readiness](phase-5-implementation-readiness.md) row SP5a. No decision is reopened. No code,

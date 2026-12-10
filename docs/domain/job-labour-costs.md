@@ -2,11 +2,12 @@
 
 # Job labour costs (SP5a)
 
-**2026-12-10 · Storage and Actions DELIVERED INACTIVE.** Internal direct labour cost on a Job, as
+**2026-12-10 · Storage, Actions, API and screen DELIVERED INACTIVE.** Internal direct labour cost on a Job, as
 built from the [SP5a physical design](../phases/phase-5-sp5a-labour-physical-design.md) under
 [ADR 0146](../decisions/0146-recognise-flexible-labour-evidence-without-fabricating-usage.md)
-([recognition contract](job-labour-recognition.md)). No route, client or screen yet; the four
-labour duties are STAGED, so every real caller is refused. Nothing is granted or activated.
+([recognition contract](job-labour-recognition.md)). The four
+labour duties and `job.cost.view` are STAGED, so every real caller is refused, reads included. Nothing is
+granted or activated.
 
 ## What it records
 
@@ -62,11 +63,35 @@ writes and receipt. Same actor and key replays; a different request under the ke
 `REQUEST_KEY_REUSED`. The same command identity from another actor replays with its own receipt; a
 different intent is `COMMAND_CONFLICT`. A stale revision is `LABOUR_REVISION_STALE`.
 
+## API
+
+All under `/api/v1/jobs/{job}/labour-costs`; money is decimal text in the company base currency.
+
+| Endpoint | Duties | Answer |
+|---|---|---|
+| `GET` | `job.cost.view` | Entries with their versions and signed adjustments, `known_actual`, `pending_subtotal`, `pending_count`, `coverage: UNASSESSED`, `cost_sequence`; both figures are `null` (not zero) when there is nothing to add |
+| `POST` | record + amount.declare (+ recognise with `recognise: true`) | Safe references only, no amounts |
+| `POST /{source}/recognise` | recognise | Same |
+| `POST /{source}/corrections` | correct (+ amount.declare for CORRECT, + recognise) | Same |
+
+Commands take `request_key` and `command_identity`; recognise and correct also take
+`expected_revision_no` and `revision_fingerprint`. A missing or foreign Job, or an entry that is not
+on this Job, is a 404; business refusals are 422 with the `LABOUR_*` or lifecycle `reason_code`; an
+expired lock wait is 409 `LOCK_WAIT_TIMEOUT`.
+
+## Screen
+
+A "Labour cost" section in the Job detail sheet, for `job.cost.view` holders only, with add, correct
+or void (sheet) and recognise (confirmation). It follows the
+[design's coverage matrix](../phases/phase-5-sp5a-labour-physical-design.md#screen-coverage-matrix);
+entries are stacked cards at every width rather than a table. Recognised and not-yet-recognised cost
+are two figures with no total. A held Job still allows record and correct, not recognise; a Job that
+is not started or is closed is read-only. There is no demo data: no demo person can hold a STAGED duty.
+
 ## Not yet
 
-API routes, generated client and the Job detail "Labour cost" section (slices S3–S4); the read
-projection and `job.cost.view` (still SPECIFIED); coverage declarations; foreign currency; closed-Job
-corrections and reporting snapshots (SP5b).
+Activation and grants (separate owner step); coverage declarations; foreign currency; export;
+closed-Job corrections and reporting snapshots (SP5b).
 
 ## Related
 

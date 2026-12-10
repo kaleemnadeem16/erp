@@ -37,8 +37,15 @@ form requires explicit discard; browser reload warns while work is unsaved or un
 | Close Job | Obtain a READY assessment for the current generation; optionally state the closeout reason; confirm permanent operational closure | COMPLETED → CLOSED; changed conditions/source/fulfilment or stale assessment refuse. No invoice/balance is settled |
 
 Optional claimed occurrence is labelled separately from server recorded time and requires an
-explicit timezone offset. No arbitrary state editing, bulk operation, public Job creation, costing,
+explicit timezone offset. No arbitrary state editing, bulk operation, public Job creation,
 cancellation, reopening or automatic permission assignment is provided.
+
+## Labour cost (inactive)
+
+On a started or completed Job, the "Labour cost" section of Job details records what the company's
+own staff work cost, then recognises it as a Job cost; a mistake is corrected or voided with a reason.
+A recorded but unrecognised entry blocks closing. Its duties are STAGED, so nobody sees it yet; see
+[Job labour costs](../domain/job-labour-costs.md). Material, supplier and other costs are not covered.
 
 ## Accessibility and acceptance
 

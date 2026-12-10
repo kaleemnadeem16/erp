@@ -97,6 +97,8 @@ export const blockerAdvice: Record<string, string> = {
   COMPLETION_MISSING:
     "Completion evidence is unavailable. Ask the responsible reviewer to investigate.",
   OPEN_HOLDS: "Resolve every open hold, then assess again.",
+  LABOUR_PENDING:
+    "A labour cost entry is waiting to be recognised. Recognise it, or void it and recognise the void, then assess again.",
   SOURCE_NOT_READY:
     "The source prerequisites are not ready. Ask the handover owner to review them, then assess again.",
   SOURCE_CONDITIONS_CHANGED:
@@ -144,7 +146,7 @@ export function retainJobAttempt(error: unknown): boolean {
   );
 }
 
-function uuid(): string {
+export function uuid(): string {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6]! & 15) | 64;

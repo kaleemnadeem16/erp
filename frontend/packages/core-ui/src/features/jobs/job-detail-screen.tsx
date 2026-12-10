@@ -14,6 +14,8 @@ import { Button } from "../../components/ui/button";
 import { ListError } from "../../components/data-table/list-error";
 import { formatDateTime } from "../../lib/format-date";
 import { isApiError } from "../../lib/api-errors";
+import { usePermission } from "../../hooks/use-permission";
+import { JobLabourCostSection } from "./job-labour-cost-section";
 import { JobOperationActions } from "./job-operation-actions";
 import { JobStatus, responsibleLabel } from "./job-columns";
 
@@ -34,6 +36,7 @@ function JobDetailContent({ presentation }: { presentation: Presentation }) {
   const [page, setPage] = useState(1);
   useEffect(() => setPage(1), [jobId]);
   const detail = useJobsShow(jobId);
+  const mayViewCost = usePermission("job.cost.view");
   const history = useJobsHistory(jobId, { page, per_page: 25 });
   const job = detail.data?.status === 200 ? detail.data.data.data : undefined;
   const events = history.data?.status === 200 ? history.data.data : undefined;
@@ -188,6 +191,14 @@ function JobDetailContent({ presentation }: { presentation: Presentation }) {
               );
             })}
           </DetailPageLayout>
+          {mayViewCost && (
+            <JobLabourCostSection
+              key={jobId}
+              jobId={jobId}
+              state={job.state}
+              held={job.has_open_hold}
+            />
+          )}
           <section aria-labelledby="job-history-heading" className="space-y-4">
             <h2 id="job-history-heading" className="text-lg font-semibold">
               Job history

@@ -129,7 +129,7 @@ Lead → Opportunity → Quotation (revisions) → Job → Work Order → Invoic
 | [sales-customer-decisions.md](sales-customer-decisions.md) | Accepted R6 consent, immutable commitments, evidence, capacities and customer-decision Action contracts |
 | [crm-corrections.md](crm-corrections.md) | Accepted intake, enquiry corrections and historical responsibility evidence (specified, not implemented) |
 | [job-labour-recognition.md](job-labour-recognition.md) | Accepted0146 flexible labour evidence, recognition, three completeness axes and corrections; specified, not implemented |
-| [job-labour-costs.md](job-labour-costs.md) | SP5a internal direct labour cost on a Job: record, recognise, correct/void, closeout rule; storage and Actions delivered inactive |
+| [job-labour-costs.md](job-labour-costs.md) | SP5a internal direct labour cost on a Job: record, recognise, correct/void, closeout rule; storage, API and screen delivered inactive |
 | [job-execution-lifecycle.md](job-execution-lifecycle.md) | Accepted0145 Job/activity lifecycle, effective holds/termination and operational closeout; specified, not delivered |
 | [job-costing.md](job-costing.md) | Historical Job costing sketch; replaced assumptions and current lifecycle link |
 
