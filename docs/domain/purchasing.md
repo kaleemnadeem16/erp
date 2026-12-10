@@ -495,6 +495,8 @@ physical draw and is refused once QA has decided anything. See [package-issue-op
 
 ## Related
 
+- [Supplier service acceptance](supplier-service-acceptance.md) — performed service quantities
+  accepted, disputed or rejected on issued orders (ADR 0149 first slice; duties STAGED)
 - [Material resolution](material-resolution.md) — Phase 3 reports internal-stock shortages;
   Purchasing owns any later supplier replenishment
 - [Inventory packages](inventory-packages.md) — receipts create enabled package/container state,

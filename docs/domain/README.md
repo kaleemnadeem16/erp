@@ -98,6 +98,7 @@ Lead → Opportunity → Quotation (revisions) → Job → Work Order → Invoic
 | [reference-data-screens.md](reference-data-screens.md) | The Exchange rates and Chart of accounts screens — placement, coverage matrix |
 | [estimating-screens.md](estimating-screens.md) | The Estimating group's screens (rate dimensions, application rates, formulations, assembly groups, assemblies, resource rates) — lists, sheets, backend coverage matrix |
 | [purchasing.md](purchasing.md) | Purchase orders, receipts, QA and matching boundaries |
+| [supplier-service-acceptance.md](supplier-service-acceptance.md) | Recording and accepting/disputing/rejecting supplier service performance on POs (ADR 0149) |
 | [acquisition-costing.md](acquisition-costing.md) | Provisional/actual purchase cost and landed-cost allocation |
 | [receipt-package-evidence.md](receipt-package-evidence.md) | Observed sealed/loose arrival and atomic receipt-source evidence |
 | [package-opening-preview.md](package-opening-preview.md) | Read-only opening/unpacking composition and layer-preserving proposals |
